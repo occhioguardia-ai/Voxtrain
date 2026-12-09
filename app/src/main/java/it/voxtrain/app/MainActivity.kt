@@ -376,79 +376,17 @@ private fun IntoniaScreen() {
 
 @Composable
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
-    val red = Color(0xFFFF252D)
-    val white = Color(0xFFF7F7FA)
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF160609), Color(0xFF080B13), Color(0xFF130509))))
-    ) {
-        val compact = maxHeight < 760.dp
-        val horizontal = if (compact) 18.dp else 24.dp
-        val gap = if (compact) 8.dp else 12.dp
-        Column(
+    // Schermata iniziale grafica completa: logo FRATRES, presentazione,
+    // spiegazione dell'esercizio e firma sono già composti nell'immagine.
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60),
+            contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES. Ascolta, canta, verifica e prosegui. by M. de Riggi",
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = horizontal, vertical = if (compact) 12.dp else 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(gap)
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.fratres_logo),
-                contentDescription = "Logo originale Corale FRATRES",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(if (compact) 150.dp else 190.dp),
-                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-            )
-            Text("INTONIA", color = white, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            Text("ALLENATORE VOCALE", color = red, fontSize = if (compact) 12.sp else 14.sp, letterSpacing = if (compact) 3.sp else 4.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "Un aiuto semplice e pratico per tutti,\\nper allenare la voce, riconoscere le note\\ne migliorare l’intonazione.",
-                color = white, fontSize = if (compact) 15.sp else 18.sp,
-                lineHeight = if (compact) 20.sp else 25.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-            )
-            Card(
-                modifier = Modifier.fillMaxWidth().border(1.5.dp, red, RoundedCornerShape(24.dp)),
-                colors = CardDefaults.cardColors(containerColor = Color(0xDD111722)),
-                shape = RoundedCornerShape(24.dp)
-            ) {
-                Column(Modifier.padding(if (compact) 13.dp else 17.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 15.dp)) {
-                    WelcomeFeature("▶", "ASCOLTA", "la nota di riferimento per almeno 5 secondi.")
-                    WelcomeFeature("♫", "CANTA", "prova a riprodurre la stessa nota con la tua voce.")
-                    WelcomeFeature("◖", "VERIFICA", "controlla l’intonazione in tempo reale, con una tolleranza adatta anche ai principianti.")
-                    WelcomeFeature("»", "PROSEGUI", "passa alla nota successiva e allenati gradualmente.")
-                }
-            }
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                    Brush.horizontalGradient(listOf(Color(0xFFB90012), Color(0xFFFF3038), Color(0xFFB90012))),
-                    RoundedCornerShape(50)
-                ).clickable(onClick = onStart).padding(vertical = if (compact) 14.dp else 17.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("INIZIA AD ALLENARTI  ▶", color = white, fontSize = if (compact) 15.sp else 17.sp, fontWeight = FontWeight.Black)
-            }
-            Text("by M. de Riggi", color = white, fontSize = if (compact) 16.sp else 19.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-        }
-    }
-}
-
-@Composable
-private fun WelcomeFeature(symbol: String, title: String, description: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            modifier = Modifier.size(42.dp).border(1.5.dp, Color(0xFFFF3038), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(symbol, color = Color(0xFFFF3038), fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color(0xFFFF454B), fontSize = 16.sp, fontWeight = FontWeight.Black)
-            Text(description, color = Color(0xFFF4F4F6), fontSize = 12.sp, lineHeight = 16.sp)
-        }
+                .clickable(onClick = onStart),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
     }
 }
 
