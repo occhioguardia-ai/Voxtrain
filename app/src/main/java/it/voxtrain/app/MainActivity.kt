@@ -15,11 +15,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +32,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -286,18 +291,16 @@ private fun IntoniaScreen() {
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
                         shape = RoundedCornerShape(24.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, mint)
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7B85)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
                     ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(if (compact) 10.dp else 14.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(3.dp)
-                        ) {
-                            Text("ESERCIZIO DI INTONAZIONE", color = mint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                            Text(targetName, color = Color.White, fontSize = if (compact) 44.sp else 52.sp, fontWeight = FontWeight.Black)
-                            Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .85f), fontSize = 15.sp)
+                        Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("ESERCIZIO DI INTONAZIONE", color = mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Wometer(cents = if (detectedHz == null) 0 else cents, compact = compact)
+                            Text(targetName, color = Color.White, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black)
+                            Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
                             Text(
                                 when {
                                     success -> "✓ INTONAZIONE CENTRATA"
@@ -307,14 +310,9 @@ private fun IntoniaScreen() {
                                     else -> "↓ ABBASSA LEGGERMENTE LA VOCE"
                                 },
                                 color = if (success || inTune) Color(0xFF52F58A) else Color.White,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
+                                fontWeight = FontWeight.Bold, fontSize = 10.sp
                             )
-                            Text(
-                                detectedHz?.let { "${"%.1f".format(it)} Hz  ·  ${if (cents > 0) "+" else ""}$cents cent" }
-                                    ?: "Tolleranza per principianti: ±$TOLERANCE_CENTS cent",
-                                color = Color.White.copy(alpha = .78f), fontSize = 11.sp
-                            )
+                            Text(detectedHz?.let { "${"%.1f".format(it)} Hz  ·  ${if (cents > 0) "+" else ""}$cents cent" } ?: "Tolleranza per principianti: ±$TOLERANCE_CENTS cent", color = Color.White.copy(alpha = .78f), fontSize = 10.sp)
                         }
                     }
 
@@ -328,7 +326,7 @@ private fun IntoniaScreen() {
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 48.dp),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp).shadow(8.dp, RoundedCornerShape(14.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = mint),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -340,7 +338,7 @@ private fun IntoniaScreen() {
                         fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
                             OutlinedButton(
                                 onClick = action, enabled = enabled,
-                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp),
+                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp).shadow(7.dp, RoundedCornerShape(12.dp)),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, mint),
@@ -371,7 +369,8 @@ private fun IntoniaScreen() {
                                     containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else mint,
                                     disabledContainerColor = Color(0xFF414957)
                                 ),
-                                shape = RoundedCornerShape(13.dp)
+                                shape = RoundedCornerShape(13.dp),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp, pressedElevation = 2.dp)
                             ) {
                                 Text(
                                     when {
@@ -403,8 +402,32 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .clickable(onClick = onStart),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit
         )
+    }
+}
+
+
+@Composable
+private fun Wometer(cents: Int, compact: Boolean) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(if (compact) 76.dp else 92.dp)) {
+        val stroke = if (compact) 13.dp.toPx() else 16.dp.toPx()
+        val diameter = size.width * 0.72f
+        val left = (size.width - diameter) / 2f
+        val top = size.height * 0.10f
+        val rect = androidx.compose.ui.geometry.Rect(left, top, left + diameter, top + diameter)
+        drawArc(Color(0xFFEF303D), 180f, 48f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(Color(0xFFFFA52E), 228f, 34f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(Color(0xFF42E66C), 262f, 36f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(Color(0xFFFFA52E), 298f, 34f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(Color(0xFFEF303D), 332f, 48f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+        val angle = Math.toRadians(180.0 + ((cents.coerceIn(-50, 50) + 50) / 100.0) * 180.0)
+        val center = rect.center
+        val radius = diameter * 0.43f
+        val tip = Offset(center.x + cos(angle).toFloat() * radius, center.y + sin(angle).toFloat() * radius)
+        drawLine(Color.White, center, tip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+        drawCircle(Color(0xFFFF3545), radius = 8.dp.toPx(), center = center)
+        drawCircle(Color.White, radius = 3.dp.toPx(), center = center)
     }
 }
 
