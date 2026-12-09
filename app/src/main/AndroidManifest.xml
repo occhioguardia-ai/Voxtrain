@@ -4,8 +4,8 @@
     <application
         android:allowBackup="false"
         android:label="INTONIA"
-        android:icon="@drawable/fratres_logo"
-        android:roundIcon="@drawable/fratres_logo"
+        android:icon="@drawable/logo"
+        android:roundIcon="@drawable/logo"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
