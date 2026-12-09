@@ -336,39 +336,40 @@ private fun IntoniaScreen() {
                         Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
                     }
 
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        @Composable
-                        fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
-                            val keyShape = RoundedCornerShape(12.dp)
-                            Button(
-                                onClick = action, enabled = enabled,
-                                modifier = Modifier.weight(1f).height(if (compact) 46.dp else 52.dp)
-                                    .shadow(if (enabled) 13.dp else 3.dp, keyShape)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
-                                        ), keyShape
-                                    )
-                                    .border(
-                                        1.8.dp,
-                                        Brush.verticalGradient(listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
-                                        keyShape
-                                    ),
-                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
-                                shape = keyShape,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Transparent,
-                                    contentColor = Color.White,
-                                    disabledContainerColor = Color.Transparent,
-                                    disabledContentColor = muted
+                    @Composable
+                    fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
+                        val keyShape = RoundedCornerShape(12.dp)
+                        Button(
+                            onClick = action, enabled = enabled,
+                            modifier = Modifier.weight(1f).height(if (compact) 46.dp else 52.dp)
+                                .shadow(if (enabled) 13.dp else 3.dp, keyShape)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
+                                    ), keyShape
+                                )
+                                .border(
+                                    1.8.dp,
+                                    Brush.verticalGradient(listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
+                                    keyShape
                                 ),
-                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp, disabledElevation = 0.dp)
-                            ) {
-                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                    Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
-                                }
+                            contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
+                            shape = keyShape,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = Color.White,
+                                disabledContainerColor = Color.Transparent,
+                                disabledContentColor = muted
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp, disabledElevation = 0.dp)
+                        ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
                             }
                         }
+                    }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val canChange = !listening && !playingNote
                         TuneKey("− OTTAVA", canChange) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
                         TuneKey("+ OTTAVA", canChange) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
