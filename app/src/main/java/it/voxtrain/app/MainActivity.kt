@@ -27,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -392,21 +393,14 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(gap)
         ) {
-            Box(
+            Image(
+                painter = painterResource(id = R.drawable.fratres_logo),
+                contentDescription = "Logo originale Corale FRATRES",
                 modifier = Modifier
-                    .size(width = if (compact) 142.dp else 164.dp, height = if (compact) 142.dp else 164.dp)
-                    .border(2.dp, red, RoundedCornerShape(if (compact) 30.dp else 36.dp))
-                    .background(Color(0xFFB50912), RoundedCornerShape(if (compact) 30.dp else 36.dp))
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("♫", color = white, fontSize = if (compact) 38.sp else 44.sp, fontWeight = FontWeight.Bold)
-                    Text("Corale", color = white, fontSize = if (compact) 21.sp else 24.sp)
-                    Text("FRATRES", color = Color(0xFFB50912), fontSize = if (compact) 17.sp else 19.sp, fontWeight = FontWeight.Black,
-                        modifier = Modifier.background(white, RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp))
-                }
-            }
+                    .fillMaxWidth()
+                    .height(if (compact) 150.dp else 190.dp),
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            )
             Text("VOXTRAIN", color = white, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text("ALLENATORE VOCALE", color = red, fontSize = if (compact) 12.sp else 14.sp, letterSpacing = if (compact) 3.sp else 4.sp, fontWeight = FontWeight.Bold)
             Text(
