@@ -14,6 +14,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +56,7 @@ private val muted = Color(0xFF9BA7BA)
 
 @Composable
 private fun VoxTrainScreen() {
+    var showWelcome by remember { mutableStateOf(true) }
     val context = LocalContext.current
     var targetMidi by remember { mutableIntStateOf(60) }
     var detectedHz by remember { mutableStateOf<Double?>(null) }
@@ -255,6 +260,9 @@ private fun VoxTrainScreen() {
         background = bg, surface = panel, primary = mint,
         onBackground = Color.White, onSurface = Color.White
     )) {
+        if (showWelcome) {
+            VoxTrainWelcomeScreen(onStart = { showWelcome = false })
+        } else {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -359,6 +367,85 @@ private fun VoxTrainScreen() {
                 )
             }
             Text("TOLLERANZA · ±$TOLERANCE_CENTS CENT · PROVA VOCALE FLESSIBILE", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+        }
+        }
+    }
+}
+
+@Composable
+private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
+    val red = Color(0xFFFF252D)
+    val white = Color(0xFFF7F7FA)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF160609), Color(0xFF080B13), Color(0xFF130509))))
+            .padding(horizontal = 20.dp, vertical = 22.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .border(2.dp, red, RoundedCornerShape(28.dp))
+                    .background(Color(0xFFB50912), RoundedCornerShape(28.dp))
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("♫", color = white, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                    Text("Corale", color = white, fontSize = 19.sp)
+                    Text("FRATRES", color = Color(0xFFB50912), fontSize = 15.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.background(white, RoundedCornerShape(3.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
+                }
+            }
+            Text("VOXTRAIN", color = white, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("ALLENATORE VOCALE", color = red, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Un aiuto semplice e pratico per tutti,\nper allenare la voce, riconoscere le note\ne migliorare l’intonazione.",
+                color = white, fontSize = 17.sp, lineHeight = 24.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth().border(1.dp, red, RoundedCornerShape(24.dp)),
+                colors = CardDefaults.cardColors(containerColor = Color(0xDD111722)),
+                shape = RoundedCornerShape(24.dp)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                    WelcomeFeature("▶", "ASCOLTA", "la nota di riferimento per almeno 5 secondi.")
+                    WelcomeFeature("♫", "CANTA", "prova a riprodurre la stessa nota con la tua voce.")
+                    WelcomeFeature("◖", "VERIFICA", "controlla l’intonazione in tempo reale, con una tolleranza adatta anche ai principianti.")
+                    WelcomeFeature("»", "PROSEGUI", "passa alla nota successiva e allenati gradualmente.")
+                }
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().background(
+                    Brush.horizontalGradient(listOf(Color(0xFFB90012), Color(0xFFFF3038), Color(0xFFB90012))),
+                    RoundedCornerShape(50)
+                ).clickable(onClick = onStart).padding(vertical = 17.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("INIZIA AD ALLENARTI  ▶", color = white, fontSize = 17.sp, fontWeight = FontWeight.Black)
+            }
+            Text("by M. de Riggi", color = white, fontSize = 19.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+        }
+    }
+}
+
+@Composable
+private fun WelcomeFeature(symbol: String, title: String, description: String) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(
+            modifier = Modifier.size(42.dp).border(1.5.dp, Color(0xFFFF3038), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(symbol, color = Color(0xFFFF3038), fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color(0xFFFF454B), fontSize = 16.sp, fontWeight = FontWeight.Black)
+            Text(description, color = Color(0xFFF4F4F6), fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
 }
