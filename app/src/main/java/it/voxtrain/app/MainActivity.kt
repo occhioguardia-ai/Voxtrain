@@ -435,6 +435,29 @@ private fun IntoniaScreen() {
                             ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
+                            val selected = simpleMode == isSimple
+                            OutlinedButton(
+                                onClick = {
+                                    if (!listening && !playingNote) {
+                                        simpleMode = isSimple
+                                        detectedHz = null
+                                        detectedNote = "--"
+                                        cents = 0
+                                        targetHeard = false
+                                        success = false
+                                        holdStartedAt = 0L
+                                        message = if (isSimple) "Modalità semplice: canta la nota senza preoccuparti dell’ottava." else "Modalità professionale: precisione di nota e ottava."
+                                    }
+                                },
+                                enabled = !listening && !playingNote,
+                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, if (selected) modeAccent else Color.White.copy(alpha = .4f))
+                            ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        }
+                    }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("INTONIA", fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
                         Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
