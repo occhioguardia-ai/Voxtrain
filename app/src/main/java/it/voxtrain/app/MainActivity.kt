@@ -615,7 +615,14 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                 .padding(vertical = 10.dp),
             contentScale = ContentScale.Fit
         )
-        Text("by M. de Riggi", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 146.dp), color = Color(0xFFFFE3A3), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)\n        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp).height(54.dp),
+        Text("by M. de Riggi", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 146.dp), color = Color(0xFFFFE3A3), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        Image(
+            painter = painterResource(id = R.drawable.fratres_logo_small),
+            contentDescription = "Corale FRATRES",
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 22.dp).size(58.dp),
+            contentScale = ContentScale.Fit
+        )
+        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp).height(54.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
             shape = RoundedCornerShape(15.dp),
             border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))) {
