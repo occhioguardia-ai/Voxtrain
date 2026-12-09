@@ -429,23 +429,28 @@ private fun IntoniaScreen() {
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
                                     .height(36.dp)
-                                    .shadow(8.dp, buttonShape)
+                                    .shadow(12.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
-                                            if (selected) listOf(
-                                                accent.copy(alpha = 0.98f),
-                                                accent.copy(alpha = 0.78f),
-                                                Color(0xFF15243B),
-                                                Color(0xFF050A14)
+                                            if (selected && isSimple) listOf(
+                                                Color(0xFFBDEBFF), Color(0xFF168CFF), Color(0xFF0750A4),
+                                                Color(0xFF03152E), Color(0xFF020812)
+                                            ) else if (selected) listOf(
+                                                Color(0xFFFFD6D9), Color(0xFFFF263D), Color(0xFFB50924),
+                                                Color(0xFF350611), Color(0xFF100207)
                                             ) else listOf(
-                                                Color(0xFF68778C),
-                                                Color(0xFF263449),
-                                                Color(0xFF0A111D)
+                                                Color(0xFFE7EDF5), Color(0xFF65758A), Color(0xFF263449),
+                                                Color(0xFF101A29), Color(0xFF070C14)
                                             )
                                         ),
                                         buttonShape
                                     )
-                                    .border(2.dp, if (selected) accent else Color(0xFF9BA7BA).copy(alpha = 0.85f), buttonShape)
+                                    .border(2.dp, Brush.verticalGradient(
+                                        if (selected && isSimple) listOf(Color.White, Color(0xFF42BFFF), Color(0xFF082D61))
+                                        else if (selected) listOf(Color.White, Color(0xFFFF6678), Color(0xFF65091B))
+                                        else listOf(Color.White, Color(0xFF8495AA), Color(0xFF111A28))
+                                    ), buttonShape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(26.dp))
                                     .clickable(enabled = !listening && !playingNote) {
                                         simpleMode = isSimple
                                         detectedHz = null
@@ -459,17 +464,14 @@ private fun IntoniaScreen() {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(
-                                    Modifier
-                                        .align(Alignment.TopCenter)
-                                        .fillMaxWidth(0.82f)
-                                        .padding(top = 2.dp)
-                                        .height(1.5.dp)
-                                        .background(Color.White.copy(alpha = if (selected) 0.9f else 0.35f), RoundedCornerShape(50))
+                                    Modifier.align(Alignment.TopCenter).fillMaxWidth(0.72f)
+                                        .padding(top = 3.dp).height(2.dp)
+                                        .background(Color.White.copy(alpha = if (selected) 0.95f else 0.45f), RoundedCornerShape(50))
                                 )
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                                    Text(if (isSimple) "♫" else "▥", fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                                    Spacer(Modifier.width(7.dp))
-                                    Text(label, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                    Text(if (isSimple) "♫" else "▥", fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(label, fontSize = 9.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 0.35.sp)
                                 }
                             }
                         }
@@ -536,12 +538,13 @@ private fun IntoniaScreen() {
                                 .shadow(if (enabled) 13.dp else 3.dp, keyShape)
                                 .background(
                                     Brush.verticalGradient(
-                                        listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
+                                        if (simpleMode) listOf(Color(0xFFB9E8FF), Color(0xFF3D9CFF), Color(0xFF123D72), Color(0xFF07172D), Color(0xFF030914))
+                                        else listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF8F1429), Color(0xFF300711), Color(0xFF100207))
                                     ), keyShape
                                 )
                                 .border(
-                                    1.8.dp,
-                                    Brush.verticalGradient(if (simpleMode) listOf(Color(0xFFD8EAFF), Color(0xFF3D9CFF), Color(0xFF124A91)) else listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
+                                    2.dp,
+                                    Brush.verticalGradient(if (simpleMode) listOf(Color.White, Color(0xFF63C6FF), Color(0xFF0B3976)) else listOf(Color.White, Color(0xFFFF7886), Color(0xFF6D0B20))),
                                     keyShape
                                 ),
                             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
@@ -555,6 +558,8 @@ private fun IntoniaScreen() {
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp, disabledElevation = 0.dp)
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.68f).padding(top = 2.dp).height(1.5.dp)
+                                    .background(Color.White.copy(alpha = 0.72f), RoundedCornerShape(50)))
                                 Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
                             }
                         }
