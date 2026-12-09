@@ -2,7 +2,7 @@ name: Build VOXTRAIN APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "intonia-game-screen-refinement" ]
   workflow_dispatch:
 
 permissions:
