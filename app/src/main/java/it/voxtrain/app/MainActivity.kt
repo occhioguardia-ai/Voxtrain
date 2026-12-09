@@ -376,44 +376,51 @@ private fun VoxTrainScreen() {
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
     val red = Color(0xFFFF252D)
     val white = Color(0xFFF7F7FA)
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF160609), Color(0xFF080B13), Color(0xFF130509))))
-            .padding(horizontal = 20.dp, vertical = 22.dp),
-        contentAlignment = Alignment.Center
     ) {
+        val compact = maxHeight < 760.dp
+        val horizontal = if (compact) 18.dp else 24.dp
+        val gap = if (compact) 8.dp else 12.dp
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = horizontal, vertical = if (compact) 12.dp else 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(gap)
         ) {
             Box(
                 modifier = Modifier
-                    .border(2.dp, red, RoundedCornerShape(28.dp))
-                    .background(Color(0xFFB50912), RoundedCornerShape(28.dp))
-                    .padding(horizontal = 22.dp, vertical = 10.dp),
+                    .size(width = if (compact) 142.dp else 164.dp, height = if (compact) 142.dp else 164.dp)
+                    .border(2.dp, red, RoundedCornerShape(if (compact) 30.dp else 36.dp))
+                    .background(Color(0xFFB50912), RoundedCornerShape(if (compact) 30.dp else 36.dp))
+                    .padding(12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("♫", color = white, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                    Text("Corale", color = white, fontSize = 19.sp)
-                    Text("FRATRES", color = Color(0xFFB50912), fontSize = 15.sp, fontWeight = FontWeight.Black,
-                        modifier = Modifier.background(white, RoundedCornerShape(3.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("♫", color = white, fontSize = if (compact) 38.sp else 44.sp, fontWeight = FontWeight.Bold)
+                    Text("Corale", color = white, fontSize = if (compact) 21.sp else 24.sp)
+                    Text("FRATRES", color = Color(0xFFB50912), fontSize = if (compact) 17.sp else 19.sp, fontWeight = FontWeight.Black,
+                        modifier = Modifier.background(white, RoundedCornerShape(4.dp)).padding(horizontal = 10.dp, vertical = 2.dp))
                 }
             }
-            Text("VOXTRAIN", color = white, fontSize = 38.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-            Text("ALLENATORE VOCALE", color = red, fontSize = 13.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Bold)
+            Text("VOXTRAIN", color = white, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("ALLENATORE VOCALE", color = red, fontSize = if (compact) 12.sp else 14.sp, letterSpacing = if (compact) 3.sp else 4.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Un aiuto semplice e pratico per tutti,\nper allenare la voce, riconoscere le note\ne migliorare l’intonazione.",
-                color = white, fontSize = 17.sp, lineHeight = 24.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                "Un aiuto semplice e pratico per tutti,\\nper allenare la voce, riconoscere le note\\ne migliorare l’intonazione.",
+                color = white, fontSize = if (compact) 15.sp else 18.sp,
+                lineHeight = if (compact) 20.sp else 25.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Card(
-                modifier = Modifier.fillMaxWidth().border(1.dp, red, RoundedCornerShape(24.dp)),
+                modifier = Modifier.fillMaxWidth().border(1.5.dp, red, RoundedCornerShape(24.dp)),
                 colors = CardDefaults.cardColors(containerColor = Color(0xDD111722)),
                 shape = RoundedCornerShape(24.dp)
             ) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Column(Modifier.padding(if (compact) 13.dp else 17.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 15.dp)) {
                     WelcomeFeature("▶", "ASCOLTA", "la nota di riferimento per almeno 5 secondi.")
                     WelcomeFeature("♫", "CANTA", "prova a riprodurre la stessa nota con la tua voce.")
                     WelcomeFeature("◖", "VERIFICA", "controlla l’intonazione in tempo reale, con una tolleranza adatta anche ai principianti.")
@@ -424,12 +431,12 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().background(
                     Brush.horizontalGradient(listOf(Color(0xFFB90012), Color(0xFFFF3038), Color(0xFFB90012))),
                     RoundedCornerShape(50)
-                ).clickable(onClick = onStart).padding(vertical = 17.dp),
+                ).clickable(onClick = onStart).padding(vertical = if (compact) 14.dp else 17.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("INIZIA AD ALLENARTI  ▶", color = white, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                Text("INIZIA AD ALLENARTI  ▶", color = white, fontSize = if (compact) 15.sp else 17.sp, fontWeight = FontWeight.Black)
             }
-            Text("by M. de Riggi", color = white, fontSize = 19.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            Text("by M. de Riggi", color = white, fontSize = if (compact) 16.sp else 19.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
         }
     }
 }
