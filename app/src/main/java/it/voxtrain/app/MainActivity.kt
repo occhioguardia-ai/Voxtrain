@@ -44,7 +44,7 @@ import kotlin.math.*
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { VoxTrainScreen() }
+        setContent { IntoniaScreen() }
     }
 }
 
@@ -57,7 +57,7 @@ private val mint = Color(0xFF43D9A3)
 private val muted = Color(0xFF9BA7BA)
 
 @Composable
-private fun VoxTrainScreen() {
+private fun IntoniaScreen() {
     var showWelcome by remember { mutableStateOf(true) }
     val context = LocalContext.current
     var targetMidi by remember { mutableIntStateOf(60) }
@@ -273,7 +273,7 @@ private fun VoxTrainScreen() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("VOXTRAIN", fontSize = 25.sp, fontWeight = FontWeight.Black, color = if (success) Color.White else mint)
+            Text("INTONIA", fontSize = 25.sp, fontWeight = FontWeight.Black, color = if (success) Color.White else mint)
             Text("IL TUO ALLENATORE VOCALE", fontSize = 9.sp, color = muted, letterSpacing = 2.sp)
             Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF079653) else panel), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -402,7 +402,7 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                     .height(if (compact) 150.dp else 190.dp),
                 contentScale = androidx.compose.ui.layout.ContentScale.Fit
             )
-            Text("VOXTRAIN", color = white, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+            Text("INTONIA", color = white, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
             Text("ALLENATORE VOCALE", color = red, fontSize = if (compact) 12.sp else 14.sp, letterSpacing = if (compact) 3.sp else 4.sp, fontWeight = FontWeight.Bold)
             Text(
                 "Un aiuto semplice e pratico per tutti,\\nper allenare la voce, riconoscere le note\\ne migliorare l’intonazione.",
