@@ -337,11 +337,11 @@ private fun IntoniaScreen() {
                     }
 
                     @Composable
-                    fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
+                    fun TuneKey(label: String, enabled: Boolean, keyModifier: Modifier, action: () -> Unit) {
                         val keyShape = RoundedCornerShape(12.dp)
                         Button(
                             onClick = action, enabled = enabled,
-                            modifier = Modifier.weight(1f).height(if (compact) 46.dp else 52.dp)
+                            modifier = keyModifier.height(if (compact) 46.dp else 52.dp)
                                 .shadow(if (enabled) 13.dp else 3.dp, keyShape)
                                 .background(
                                     Brush.verticalGradient(
@@ -371,10 +371,10 @@ private fun IntoniaScreen() {
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val canChange = !listening && !playingNote
-                        TuneKey("− OTTAVA", canChange) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
-                        TuneKey("+ OTTAVA", canChange) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
-                        TuneKey("− SEMITONO", canChange) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
-                        TuneKey("+ SEMITONO", canChange) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
+                        TuneKey("− OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
+                        TuneKey("+ OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
+                        TuneKey("− SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
+                        TuneKey("+ SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
                     }
 
                     // Selezione diretta delle sette note naturali, nella stessa ottava.
@@ -382,7 +382,7 @@ private fun IntoniaScreen() {
                         val scaleNotes = listOf("DO", "RE", "MI", "FA", "SOL", "LA", "SI")
                         val scaleMidi = listOf(0, 2, 4, 5, 7, 9, 11)
                         scaleNotes.forEachIndexed { index, label ->
-                            TuneKey(label, !listening && !playingNote) {
+                            TuneKey(label, !listening && !playingNote, Modifier.weight(1f)) {
                                 targetMidi = ((targetMidi / 12) * 12 + scaleMidi[index]).coerceIn(36, 83)
                                 detectedHz = null
                                 detectedNote = "--"
