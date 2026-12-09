@@ -298,7 +298,7 @@ private fun IntoniaScreen() {
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("ESERCIZIO DI INTONAZIONE", color = mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                            Wometer(cents = if (detectedHz == null) 0 else cents, compact = compact)
+                            Wometer(cents = if (detectedHz == null) 0 else cents, inTune = inTune, compact = compact)
                             Text(targetName, color = Color.White, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black)
                             Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
                             Text(
@@ -312,7 +312,7 @@ private fun IntoniaScreen() {
                                 color = if (success || inTune) Color(0xFF52F58A) else Color.White,
                                 fontWeight = FontWeight.Bold, fontSize = 10.sp
                             )
-                            Text(detectedHz?.let { "${"%.1f".format(it)} Hz  ·  ${if (cents > 0) "+" else ""}$cents cent" } ?: "Tolleranza per principianti: ±$TOLERANCE_CENTS cent", color = Color.White.copy(alpha = .78f), fontSize = 10.sp)
+                            Text(detectedHz?.let { "${"%.1f".format(it)} Hz" } ?: "Ascolta la nota di riferimento", color = Color.White.copy(alpha = .78f), fontSize = 10.sp)
                         }
                     }
 
@@ -405,13 +405,13 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             painter = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60),
             contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.Fit
         )
     }
 }
 
 @Composable
-private fun Wometer(cents: Int, compact: Boolean) {
+private fun Wometer(cents: Int, inTune: Boolean, compact: Boolean) {
     Canvas(modifier = Modifier.fillMaxWidth().height(if (compact) 112.dp else 132.dp)) {
         val cx = size.width / 2f
         val radius = min(size.width * 0.39f, size.height * 0.88f)
@@ -432,7 +432,7 @@ private fun Wometer(cents: Int, compact: Boolean) {
         val segments = listOf(
             Triple(180f, 42f, Color(0xFFE62D3B)),
             Triple(222f, 28f, Color(0xFFFF9E27)),
-            Triple(250f, 40f, Color(0xFF43E66A)),
+            Triple(250f, 40f, if (inTune) Color(0xFF32F36B) else Color(0xFFFFB52E)),
             Triple(290f, 28f, Color(0xFFFF9E27)),
             Triple(318f, 42f, Color(0xFFE62D3B))
         )
@@ -465,9 +465,9 @@ private fun Wometer(cents: Int, compact: Boolean) {
         drawCircle(Color(0xFFFFD8DC), 4.dp.toPx(), Offset(cx, cy))
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("−50 cent", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-        Text("INTONAZIONE", color = Color(0xFFB7C7D9), fontSize = 9.sp, letterSpacing = 1.4.sp)
-        Text("+50 cent", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("BASSO", color = Color(0xFFFF737B), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+        Text(if (inTune) "NOTA GIUSTA ✓" else "INTONAZIONE", color = if (inTune) Color(0xFF32F36B) else Color(0xFFB7C7D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("ALTO", color = Color(0xFFFFB52E), fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
     }
 }
 
