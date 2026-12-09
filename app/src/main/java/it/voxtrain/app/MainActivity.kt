@@ -340,7 +340,7 @@ private fun IntoniaScreen() {
                         modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp).shadow(14.dp, RoundedCornerShape(14.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = accentStrong),
                         shape = RoundedCornerShape(14.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE)),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, accentSoft),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 13.dp, pressedElevation = 2.dp, disabledElevation = 1.dp)
                     ) {
                         Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
@@ -419,7 +419,7 @@ private fun IntoniaScreen() {
                                 enabled = success || listening || targetHeard,
                                 modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 46.dp).shadow(13.dp, RoundedCornerShape(13.dp)),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else mint,
+                                    containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else accentStrong,
                                     disabledContainerColor = Color(0xFF414957)
                                 ),
                                 shape = RoundedCornerShape(13.dp),
