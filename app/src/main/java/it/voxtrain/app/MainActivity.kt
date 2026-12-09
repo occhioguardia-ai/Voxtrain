@@ -393,41 +393,78 @@ private fun IntoniaScreen() {
 
 @Composable
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
-    // Schermata iniziale grafica completa: logo FRATRES, presentazione,
-    // spiegazione dell'esercizio e firma sono già composti nell'immagine.
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier.fillMaxSize()
+            .background(Color(0xFF03050B))
+            .clickable(onClick = onStart)
+    ) {
         Image(
             painter = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60),
-            contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES. Ascolta, canta, verifica e prosegui. by M. de Riggi",
-            modifier = Modifier
-                .fillMaxSize()
-                .clickable(onClick = onStart),
-            contentScale = androidx.compose.ui.layout.ContentScale.Fit
+            contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.FillBounds
         )
     }
 }
 
-
 @Composable
 private fun Wometer(cents: Int, compact: Boolean) {
-    Canvas(modifier = Modifier.fillMaxWidth().height(if (compact) 76.dp else 92.dp)) {
-        val stroke = if (compact) 13.dp.toPx() else 16.dp.toPx()
-        val diameter = size.width * 0.72f
-        val left = (size.width - diameter) / 2f
-        val top = size.height * 0.10f
-        val rect = androidx.compose.ui.geometry.Rect(left, top, left + diameter, top + diameter)
-        drawArc(Color(0xFFEF303D), 180f, 48f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArc(Color(0xFFFFA52E), 228f, 34f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArc(Color(0xFF42E66C), 262f, 36f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArc(Color(0xFFFFA52E), 298f, 34f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
-        drawArc(Color(0xFFEF303D), 332f, 48f, false, rect.topLeft, rect.size, style = Stroke(stroke, cap = StrokeCap.Round))
+    Canvas(modifier = Modifier.fillMaxWidth().height(if (compact) 112.dp else 132.dp)) {
+        val cx = size.width / 2f
+        val radius = min(size.width * 0.39f, size.height * 0.88f)
+        val cy = size.height * 0.94f
+        val rect = androidx.compose.ui.geometry.Rect(cx - radius, cy - radius, cx + radius, cy + radius)
+        val thick = if (compact) 13.dp.toPx() else 16.dp.toPx()
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFF26384B), Color(0xFF07111D), Color(0xFF02060D)),
+                center = Offset(cx, cy), radius = radius * 1.35f
+            ),
+            radius = radius * 1.10f, center = Offset(cx, cy + radius * .12f)
+        )
+        drawArc(Color.Black, 180f, 180f, false, rect.topLeft, rect.size,
+            style = Stroke(thick + 7.dp.toPx(), cap = StrokeCap.Round))
+        drawArc(Color(0xFF9BAFC3), 180f, 180f, false, rect.topLeft, rect.size,
+            style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+        val segments = listOf(
+            Triple(180f, 42f, Color(0xFFE62D3B)),
+            Triple(222f, 28f, Color(0xFFFF9E27)),
+            Triple(250f, 40f, Color(0xFF43E66A)),
+            Triple(290f, 28f, Color(0xFFFF9E27)),
+            Triple(318f, 42f, Color(0xFFE62D3B))
+        )
+        segments.forEach { (start, sweep, color) ->
+            drawArc(Color.Black, start, sweep, false, rect.topLeft, rect.size,
+                style = Stroke(thick + 3.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(color, start, sweep, false, rect.topLeft, rect.size,
+                style = Stroke(thick, cap = StrokeCap.Round))
+            drawArc(Color.White.copy(alpha = .30f), start, sweep, false, rect.topLeft, rect.size,
+                style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round))
+        }
+        for (i in 0..10) {
+            val angle = Math.toRadians(180.0 + i * 18.0)
+            val r1 = radius - thick * .9f
+            val r2 = radius - thick * 1.55f
+            drawLine(
+                Color.White.copy(alpha = if (i == 5) .95f else .58f),
+                Offset(cx + cos(angle).toFloat() * r1, cy + sin(angle).toFloat() * r1),
+                Offset(cx + cos(angle).toFloat() * r2, cy + sin(angle).toFloat() * r2),
+                strokeWidth = if (i == 5) 2.5.dp.toPx() else 1.2.dp.toPx(),
+                cap = StrokeCap.Round
+            )
+        }
         val angle = Math.toRadians(180.0 + ((cents.coerceIn(-50, 50) + 50) / 100.0) * 180.0)
-        val center = rect.center
-        val radius = diameter * 0.43f
-        val tip = Offset(center.x + cos(angle).toFloat() * radius, center.y + sin(angle).toFloat() * radius)
-        drawLine(Color.White, center, tip, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
-        drawCircle(Color(0xFFFF3545), radius = 8.dp.toPx(), center = center)
-        drawCircle(Color.White, radius = 3.dp.toPx(), center = center)
+        val tip = Offset(cx + cos(angle).toFloat() * radius * .78f, cy + sin(angle).toFloat() * radius * .78f)
+        drawLine(Color.Black.copy(alpha = .85f), Offset(cx + 2.dp.toPx(), cy + 3.dp.toPx()),
+            tip + Offset(2.dp.toPx(), 3.dp.toPx()), 6.dp.toPx(), StrokeCap.Round)
+        drawLine(Color.White, Offset(cx, cy), tip, 3.5.dp.toPx(), StrokeCap.Round)
+        drawCircle(Color(0xFFFF3545), 9.dp.toPx(), Offset(cx, cy))
+        drawCircle(Color(0xFFFFD8DC), 4.dp.toPx(), Offset(cx, cy))
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("−50 cent", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Text("INTONAZIONE", color = Color(0xFFB7C7D9), fontSize = 9.sp, letterSpacing = 1.4.sp)
+        Text("+50 cent", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
