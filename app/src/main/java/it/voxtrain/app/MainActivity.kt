@@ -67,6 +67,7 @@ private val muted = Color(0xFF9BA7BA)
 @Composable
 private fun IntoniaScreen() {
     var showWelcome by remember { mutableStateOf(true) }
+    var simpleMode by remember { mutableStateOf(true) }
     val context = LocalContext.current
     var targetMidi by remember { mutableIntStateOf(60) }
     var detectedHz by remember { mutableStateOf<Double?>(null) }
@@ -285,6 +286,118 @@ private fun IntoniaScreen() {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.SpaceEvenly
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("MODALITÀ", color = Color.White.copy(alpha = .75f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
+                        OutlinedButton(
+                            onClick = { if (!listening && !playingNote) simpleMode = !simpleMode },
+                            enabled = !listening && !playingNote,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF9AA3)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        ) {
+                            Text(if (simpleMode) "SEMPLICE  ·  passa a PROFESSIONALE" else "PROFESSIONALE  ·  passa a SEMPLICE", fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    if (simpleMode) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("INTONIA", fontSize = 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
+                                Text("ALLENAMENTO VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.sp)
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
+                                shape = RoundedCornerShape(24.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7B85)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(18.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text("LA TUA NOTA", color = mint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                                    Text(targetName, color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Black)
+                                    Text("Ascolta, poi prova a cantarla", color = Color.White.copy(alpha = .85f), fontSize = 13.sp)
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        when {
+                                            success -> "BRAVISSIMO! NOTA RAGGIUNTA"
+                                            detectedHz == null -> "Pronto per iniziare?"
+                                            inTune -> "✓  CI SEI, CONTINUA COSÌ!"
+                                            cents < 0 -> "UN PO' PIÙ IN ALTO"
+                                            else -> "UN PO' PIÙ IN BASSO"
+                                        },
+                                        color = if (success || inTune) Color(0xFF52F58A) else Color.White,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    if (playingNote) {
+                                        try { noteTrack?.pause(); noteTrack?.flush(); noteTrack?.stop() } catch (_: Exception) {}
+                                        playingNote = false
+                                        targetHeard = true
+                                        message = "Nota bloccata. Ora puoi cantarla."
+                                    } else playTargetNote()
+                                },
+                                enabled = !listening,
+                                modifier = Modifier.fillMaxWidth().height(58.dp).shadow(12.dp, RoundedCornerShape(16.dp)),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
+                                shape = RoundedCornerShape(16.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))
+                            ) {
+                                Text(if (playingNote) "■  FERMA LA NOTA" else "▶  ASCOLTA LA NOTA", fontSize = 16.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                            }
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                                shape = RoundedCornerShape(18.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(message, color = Color.White, fontSize = 12.sp, maxLines = 2)
+                                    Spacer(Modifier.height(8.dp))
+                                    Button(
+                                        onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
+                                        enabled = success || listening || targetHeard,
+                                        modifier = Modifier.fillMaxWidth().height(54.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else mint,
+                                            disabledContainerColor = Color(0xFF414957)
+                                        ),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Text(
+                                            when {
+                                                success -> "PROSSIMA NOTA  »"
+                                                listening -> "■  FERMA E RIPROVA"
+                                                targetHeard -> "🎤  CANTA ADESSO"
+                                                else -> "PRIMA ASCOLTA LA NOTA"
+                                            },
+                                            color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceEvenly
+                    ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("INTONIA", fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
                         Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
@@ -427,6 +540,8 @@ private fun IntoniaScreen() {
                                 )
                             }
                         }
+                    }
+                    }
                     }
                     Text("by M. de Riggi", color = Color.White.copy(alpha = .8f), fontSize = 10.sp, fontWeight = FontWeight.Light)
                 }
