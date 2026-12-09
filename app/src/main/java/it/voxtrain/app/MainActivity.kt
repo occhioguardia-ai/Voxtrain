@@ -97,7 +97,7 @@ private fun IntoniaScreen() {
     val targetHz = 440.0 * 2.0.pow((targetMidi - 69) / 12.0)
     val accent = if (simpleMode) Color(0xFF55C8FF) else Color(0xFFFF3545)
     val accentStrong = if (simpleMode) Color(0xFF087FB8) else Color(0xFFE71932)
-    val accentSoft = if (simpleMode) Color(0xFFB7E9FF) else accentSoft
+    val accentSoft = if (simpleMode) Color(0xFFB7E9FF) else Color(0xFFFFB7BE)
     val activeToleranceCents = if (simpleMode) 100 else TOLERANCE_CENTS
     val inTune = detectedHz != null && abs(cents) <= activeToleranceCents
 
