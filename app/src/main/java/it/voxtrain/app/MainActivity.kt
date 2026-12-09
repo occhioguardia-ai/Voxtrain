@@ -415,9 +415,22 @@ private fun IntoniaScreen() {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
                             val selected = simpleMode == isSimple
-                            OutlinedButton(
-                                onClick = {
-                                    if (!listening && !playingNote) {
+                            val buttonShape = RoundedCornerShape(22.dp)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(horizontal = 4.dp)
+                                    .height(40.dp)
+                                    .shadow(8.dp, buttonShape)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            if (selected) listOf(modeAccent.copy(alpha = 0.95f), Color(0xFF263449), Color(0xFF090F1B))
+                                            else listOf(Color(0xFF59677A), Color(0xFF202B3C), Color(0xFF080D17))
+                                        ),
+                                        buttonShape
+                                    )
+                                    .border(1.8.dp, if (selected) modeAccent else Color(0xFF9BA7BA).copy(alpha = 0.75f), buttonShape)
+                                    .clickable(enabled = !listening && !playingNote) {
                                         simpleMode = isSimple
                                         detectedHz = null
                                         detectedNote = "--"
@@ -426,13 +439,12 @@ private fun IntoniaScreen() {
                                         success = false
                                         holdStartedAt = 0L
                                         message = if (isSimple) "Modalità semplice: canta la nota senza preoccuparti dell’ottava." else "Modalità professionale: precisione di nota e ottava."
-                                    }
-                                },
-                                enabled = !listening && !playingNote,
-                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, if (selected) modeAccent else Color.White.copy(alpha = .4f))
-                            ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.72f).height(1.dp).background(Color.White.copy(alpha = if (selected) 0.55f else 0.28f)))
+                                Text(label, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                            }
                         }
                     }
                     
