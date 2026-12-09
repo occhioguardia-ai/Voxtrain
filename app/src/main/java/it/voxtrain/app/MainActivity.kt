@@ -287,7 +287,7 @@ private fun IntoniaScreen() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         if (showWelcome) {
-            VoxTrainWelcomeScreen(onStart = { chosenSimpleMode -> simpleMode = chosenSimpleMode; showWelcome = false })
+            VoxTrainWelcomeScreen(onStart = { showWelcome = false })
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
@@ -296,6 +296,7 @@ private fun IntoniaScreen() {
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 val compact = maxHeight < 700.dp
+                val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -411,6 +412,29 @@ private fun IntoniaScreen() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                        listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
+                            val selected = simpleMode == isSimple
+                            OutlinedButton(
+                                onClick = {
+                                    if (!listening && !playingNote) {
+                                        simpleMode = isSimple
+                                        detectedHz = null
+                                        detectedNote = "--"
+                                        cents = 0
+                                        targetHeard = false
+                                        success = false
+                                        holdStartedAt = 0L
+                                        message = if (isSimple) "Modalità semplice: canta la nota senza preoccuparti dell’ottava." else "Modalità professionale: precisione di nota e ottava."
+                                    }
+                                },
+                                enabled = !listening && !playingNote,
+                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                border = androidx.compose.foundation.BorderStroke(1.5.dp, if (selected) modeAccent else Color.White.copy(alpha = .4f))
+                            ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                        }
+                    }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("INTONIA", fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
                         Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
@@ -420,11 +444,11 @@ private fun IntoniaScreen() {
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
                         shape = RoundedCornerShape(24.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7B85)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, modeAccent),
                         elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("ESERCIZIO DI INTONAZIONE", color = mint, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text("ESERCIZIO DI INTONAZIONE", color = modeAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Wometer(cents = if (detectedHz == null) 0 else cents, inTune = inTune, compact = compact)
                             Text(if (simpleMode) targetName.replace(Regex("\\d+$"), "") else targetName, color = Color.White, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black)
                             if (!simpleMode) Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
@@ -455,9 +479,9 @@ private fun IntoniaScreen() {
                         },
                         enabled = !listening,
                         modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp).shadow(14.dp, RoundedCornerShape(14.dp)),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
+                        colors = ButtonDefaults.buttonColors(containerColor = modeAccent),
                         shape = RoundedCornerShape(14.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE)),
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, modeAccent.copy(alpha = .65f)),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 13.dp, pressedElevation = 2.dp, disabledElevation = 1.dp)
                     ) {
                         Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
@@ -477,7 +501,7 @@ private fun IntoniaScreen() {
                                 )
                                 .border(
                                     1.8.dp,
-                                    Brush.verticalGradient(listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
+                                    Brush.verticalGradient(if (simpleMode) listOf(Color(0xFFD8EAFF), Color(0xFF3D9CFF), Color(0xFF124A91)) else listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
                                     keyShape
                                 ),
                             contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
@@ -536,7 +560,7 @@ private fun IntoniaScreen() {
                                 enabled = success || listening || targetHeard,
                                 modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 46.dp).shadow(13.dp, RoundedCornerShape(13.dp)),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else mint,
+                                    containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else modeAccent,
                                     disabledContainerColor = Color(0xFF414957)
                                 ),
                                 shape = RoundedCornerShape(13.dp),
@@ -565,8 +589,7 @@ private fun IntoniaScreen() {
 }
 
 @Composable
-private fun VoxTrainWelcomeScreen(onStart: (Boolean) -> Unit) {
-    var selectedSimpleMode by remember { mutableStateOf(true) }
+private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Color(0xFF03050B))
@@ -591,26 +614,11 @@ private fun VoxTrainWelcomeScreen(onStart: (Boolean) -> Unit) {
                 .padding(vertical = 10.dp),
             contentScale = ContentScale.Fit
         )
-        Column(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text("SCEGLI LA MODALITÀ", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = { selectedSimpleMode = true }, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (selectedSimpleMode) mint else Color.White.copy(alpha = .45f))) { Text("NORMALE") }
-                OutlinedButton(onClick = { selectedSimpleMode = false }, modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (!selectedSimpleMode) mint else Color.White.copy(alpha = .45f))) { Text("PROFESSIONALE") }
-            }
-            Button(onClick = { onStart(selectedSimpleMode) }, modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
-                shape = RoundedCornerShape(15.dp),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))) {
-                Text("▶  VAI AL GIOCO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
-            }
+        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp).height(54.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
+            shape = RoundedCornerShape(15.dp),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))) {
+            Text("▶  VAI AL GIOCO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
         }
     }
 }
