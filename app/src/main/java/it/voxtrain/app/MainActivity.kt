@@ -472,7 +472,6 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                     listOf(Color(0xFF030916), Color(0xFF080B18), Color(0xFF02040A))
                 )
             )
-            .clickable(onClick = onStart)
             .padding(horizontal = 22.dp, vertical = 18.dp)
     ) {
         val compact = maxHeight < 700.dp
@@ -548,14 +547,24 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                 }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    "TOCCA PER INIZIARE",
-                    color = Color.White,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
-                )
-                Spacer(Modifier.height(5.dp))
+                Button(
+                    onClick = onStart,
+                    modifier = Modifier.fillMaxWidth(0.82f).height(if (compact) 52.dp else 58.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF168FD0),
+                        contentColor = Color.White
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp)
+                ) {
+                    Text(
+                        "ENTRA NEL GIOCO  ▶",
+                        fontSize = if (compact) 15.sp else 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp
+                    )
+                }
+                Spacer(Modifier.height(9.dp))
                 Text(
                     "La modalità si può cambiare anche durante l'uso",
                     color = Color(0xFF9FB5CC),
