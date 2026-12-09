@@ -326,9 +326,10 @@ private fun IntoniaScreen() {
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp).shadow(8.dp, RoundedCornerShape(14.dp)),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 40.dp else 46.dp).shadow(10.dp, RoundedCornerShape(14.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = mint),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(14.dp),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 9.dp, pressedElevation = 2.dp)
                     ) {
                         Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
                     }
@@ -338,7 +339,9 @@ private fun IntoniaScreen() {
                         fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
                             OutlinedButton(
                                 onClick = action, enabled = enabled,
-                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp).shadow(7.dp, RoundedCornerShape(12.dp)),
+                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp)
+                                    .background(Brush.verticalGradient(listOf(Color(0xFF465267), Color(0xFF111824))), RoundedCornerShape(12.dp))
+                                    .shadow(9.dp, RoundedCornerShape(12.dp)),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
                                 shape = RoundedCornerShape(12.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, mint),
