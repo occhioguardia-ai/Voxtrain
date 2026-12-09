@@ -278,7 +278,7 @@ private fun VoxTrainScreen() {
                     }
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF18B86B) else panel), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (success) "PROVA SUPERATA!" else "2 · TOCCA A TE", color = if (success) Color.White else mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(detectedNote, fontSize = 38.sp, fontWeight = FontWeight.Bold,
