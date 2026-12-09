@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.paint
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
@@ -338,16 +339,35 @@ private fun IntoniaScreen() {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         @Composable
                         fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
-                            OutlinedButton(
+                            val keyShape = RoundedCornerShape(12.dp)
+                            Button(
                                 onClick = action, enabled = enabled,
-                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp)
-                                    .background(Brush.verticalGradient(listOf(Color(0xFF465267), Color(0xFF111824))), RoundedCornerShape(12.dp))
-                                    .shadow(9.dp, RoundedCornerShape(12.dp)),
+                                modifier = Modifier.weight(1f).height(if (compact) 46.dp else 52.dp)
+                                    .shadow(if (enabled) 13.dp else 3.dp, keyShape)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
+                                        ), keyShape
+                                    )
+                                    .border(
+                                        1.8.dp,
+                                        Brush.verticalGradient(listOf(Color(0xFFFFD5D9), Color(0xFFFF5364), Color(0xFF9B1C32))),
+                                        keyShape
+                                    ),
                                 contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
-                                shape = RoundedCornerShape(12.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFF7B85)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White, disabledContentColor = muted)
-                            ) { Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                                shape = keyShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = Color.White,
+                                    disabledContainerColor = Color.Transparent,
+                                    disabledContentColor = muted
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp, disabledElevation = 0.dp)
+                            ) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                }
+                            }
                         }
                         val canChange = !listening && !playingNote
                         TuneKey("− OTTAVA", canChange) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
@@ -398,15 +418,28 @@ private fun IntoniaScreen() {
 
 @Composable
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Color(0xFF03050B))
             .clickable(onClick = onStart)
     ) {
+        val artwork = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60)
+        // Sfondo esteso e sfocato: riempie il display senza deformare la grafica originale.
         Image(
-            painter = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60),
+            painter = artwork,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize().blur(28.dp),
+            contentScale = ContentScale.Crop,
+            alpha = 0.62f
+        )
+        Box(Modifier.fillMaxSize().background(Color(0x77000510)))
+        Image(
+            painter = artwork,
             contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .heightIn(max = maxHeight * 0.88f),
             contentScale = ContentScale.Fit
         )
     }
