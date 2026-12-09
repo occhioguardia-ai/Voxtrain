@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.*
@@ -58,6 +59,7 @@ private fun VoxTrainScreen() {
     var cents by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
     var playingNote by remember { mutableStateOf(false) }
+    var noteTrack by remember { mutableStateOf<AudioTrack?>(null) }
     var targetHeard by remember { mutableStateOf(false) }
     var success by remember { mutableStateOf(false) }
     var holdStartedAt by remember { mutableLongStateOf(0L) }
@@ -93,7 +95,7 @@ private fun VoxTrainScreen() {
             var track: AudioTrack? = null
             try {
                 val sampleRate = 44100
-                val durationSeconds = 1.15
+                val durationSeconds = 5.25
                 val count = (sampleRate * durationSeconds).toInt()
                 val pcm = ShortArray(count) { i ->
                     val t = i.toDouble() / sampleRate
@@ -111,14 +113,16 @@ private fun VoxTrainScreen() {
                     AudioTrack.MODE_STATIC
                 )
                 track.write(pcm, 0, pcm.size)
+                withContext(Dispatchers.Main) { noteTrack = track }
                 track.play()
-                Thread.sleep(1250)
+                delay(5300)
             } catch (_: Exception) {
                 // Playback failure is reported below; the exercise can be retried.
             } finally {
                 try { track?.stop() } catch (_: Exception) {}
                 track?.release()
                 launch(Dispatchers.Main) {
+                    noteTrack = null
                     playingNote = false
                     targetHeard = true
                     message = "Adesso tocca a te: canta la nota che hai appena ascoltato."
@@ -268,13 +272,20 @@ private fun VoxTrainScreen() {
                     Text("${"%.1f".format(targetHz)} Hz", color = muted, fontSize = 16.sp)
                     Spacer(Modifier.height(3.dp))
                     Button(
-                        onClick = { playTargetNote() },
-                        enabled = !playingNote && !listening,
+                        onClick = {
+                            if (playingNote) {
+                                try { noteTrack?.pause(); noteTrack?.flush(); noteTrack?.stop() } catch (_: Exception) {}
+                                playingNote = false
+                                targetHeard = true
+                                message = "Nota bloccata. Ora puoi provare a cantarla."
+                            } else playTargetNote()
+                        },
+                        enabled = !listening,
                         modifier = Modifier.fillMaxWidth().height(42.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = mint),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (playingNote) "ASCOLTA..." else "▶  ASCOLTA LA NOTA", color = Color(0xFF07130F), fontWeight = FontWeight.Bold)
+                        Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA (5 SEC)", color = Color(0xFF07130F), fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("Ascolta il suono e memorizzalo. Poi prova a cantarlo.", color = muted, fontSize = 13.sp)
