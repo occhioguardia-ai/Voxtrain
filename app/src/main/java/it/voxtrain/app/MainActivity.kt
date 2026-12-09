@@ -291,8 +291,15 @@ private fun IntoniaScreen() {
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
-                    .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
-                    .background(Color(0xB800030A))
+                    .background(
+                        Brush.verticalGradient(
+                            if (simpleMode) listOf(
+                                Color(0xFF071B30), Color(0xFF101925), Color(0xFF050A12)
+                            ) else listOf(
+                                Color(0xFF260B13), Color(0xFF17131B), Color(0xFF05070D)
+                            )
+                        )
+                    )
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 val compact = maxHeight < 700.dp
