@@ -424,22 +424,23 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             .clickable(onClick = onStart)
     ) {
         val artwork = painterResource(id = R.drawable.file_00000000d68481f4bd76bc7cbbc48d60)
-        // Sfondo esteso e sfocato: riempie il display senza deformare la grafica originale.
+        // Estende la stessa grafica su tutto il display: il livello di sfondo
+        // viene ritagliato e sfocato, mentre l'immagine principale resta integra.
         Image(
             painter = artwork,
             contentDescription = null,
-            modifier = Modifier.fillMaxSize().blur(28.dp),
+            modifier = Modifier.fillMaxSize().blur(18.dp),
             contentScale = ContentScale.Crop,
-            alpha = 0.62f
+            alpha = 0.92f
         )
-        Box(Modifier.fillMaxSize().background(Color(0x77000510)))
+        Box(Modifier.fillMaxSize().background(Color(0x44000510)))
         Image(
             painter = artwork,
             contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
             modifier = Modifier
                 .align(Alignment.Center)
-                .fillMaxWidth()
-                .heightIn(max = maxHeight * 0.88f),
+                .fillMaxSize()
+                .padding(vertical = 10.dp),
             contentScale = ContentScale.Fit
         )
     }
