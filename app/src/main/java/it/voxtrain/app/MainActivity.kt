@@ -415,21 +415,30 @@ private fun IntoniaScreen() {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
                             val selected = simpleMode == isSimple
-                            val buttonShape = RoundedCornerShape(22.dp)
+                            val accent = if (isSimple) Color(0xFF168CFF) else Color(0xFFFF263D)
+                            val buttonShape = RoundedCornerShape(28.dp)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
-                                    .height(40.dp)
-                                    .shadow(8.dp, buttonShape)
+                                    .height(42.dp)
+                                    .shadow(10.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
-                                            if (selected) listOf(modeAccent.copy(alpha = 0.95f), Color(0xFF263449), Color(0xFF090F1B))
-                                            else listOf(Color(0xFF59677A), Color(0xFF202B3C), Color(0xFF080D17))
+                                            if (selected) listOf(
+                                                accent.copy(alpha = 0.98f),
+                                                accent.copy(alpha = 0.78f),
+                                                Color(0xFF15243B),
+                                                Color(0xFF050A14)
+                                            ) else listOf(
+                                                Color(0xFF68778C),
+                                                Color(0xFF263449),
+                                                Color(0xFF0A111D)
+                                            )
                                         ),
                                         buttonShape
                                     )
-                                    .border(1.8.dp, if (selected) modeAccent else Color(0xFF9BA7BA).copy(alpha = 0.75f), buttonShape)
+                                    .border(2.dp, if (selected) accent else Color(0xFF9BA7BA).copy(alpha = 0.85f), buttonShape)
                                     .clickable(enabled = !listening && !playingNote) {
                                         simpleMode = isSimple
                                         detectedHz = null
@@ -442,8 +451,19 @@ private fun IntoniaScreen() {
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(Modifier.align(Alignment.TopCenter).fillMaxWidth(0.72f).height(1.dp).background(Color.White.copy(alpha = if (selected) 0.55f else 0.28f)))
-                                Text(label, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                Box(
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .fillMaxWidth(0.82f)
+                                        .padding(top = 2.dp)
+                                        .height(1.5.dp)
+                                        .background(Color.White.copy(alpha = if (selected) 0.9f else 0.35f), RoundedCornerShape(50))
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                                    Text(if (isSimple) "♫" else "▥", fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(7.dp))
+                                    Text(label, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                }
                             }
                         }
                     }
