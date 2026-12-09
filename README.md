@@ -20,3 +20,5 @@ Il workflow GitHub Actions compila l'APK di debug a ogni push sul ramo main. Al 
 
 ## Limiti del prototipo
 Questa è una base tecnica da testare, non una versione finale. La stima può confondersi con armoniche, rumore, accompagnamento musicale o voci molto soffiate. Nelle prossime iterazioni aggiungeremo calibrazione, stabilità della nota nel tempo, guida audio della nota, esercizi e test su voci reali.
+
+Build automatica iniziale avviata tramite push.
