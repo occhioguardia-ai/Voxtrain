@@ -310,7 +310,8 @@ private fun IntoniaScreen() {
                 modifier = Modifier.fillMaxSize()
                     .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
                     .background(Color(0xB800030A))
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
                 val compact = maxHeight < 700.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
@@ -429,7 +430,7 @@ private fun IntoniaScreen() {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceEvenly
                     ) {
-                    Row(Modifier.fillMaxWidth().offset(y = 4.dp), horizontalArrangement = Arrangement.Center) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
                             val selected = simpleMode == isSimple
                             val accent = if (isSimple) Color(0xFF168CFF) else Color(0xFFFF263D)
