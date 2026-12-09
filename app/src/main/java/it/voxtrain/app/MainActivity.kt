@@ -331,16 +331,29 @@ private fun IntoniaScreen() {
                                     Spacer(Modifier.height(4.dp))
                                     Text(
                                         when {
-                                            success -> "BRAVISSIMO! NOTA RAGGIUNTA"
-                                            detectedHz == null -> "Pronto per iniziare?"
-                                            inTune -> "✓  CI SEI, CONTINUA COSÌ!"
-                                            cents < 0 -> "UN PO' PIÙ IN ALTO"
-                                            else -> "UN PO' PIÙ IN BASSO"
+                                            success -> "OTTIMO! NOTA RAGGIUNTA"
+                                            detectedHz == null && listening -> "TI STO ASCOLTANDO..."
+                                            detectedHz == null -> "PRONTO PER INIZIARE"
+                                            abs(cents) <= 35 -> "BENE! SEI MOLTO VICINO"
+                                            abs(cents) <= TOLERANCE_CENTS -> "QUASI! ANCORA UN PICCOLO SFORZO"
+                                            else -> "DA MIGLIORARE"
                                         },
-                                        color = if (success || inTune) Color(0xFF52F58A) else Color.White,
-                                        fontSize = 13.sp,
+                                        color = when {
+                                            success || (detectedHz != null && abs(cents) <= 35) -> Color(0xFF52F58A)
+                                            detectedHz != null && abs(cents) <= TOLERANCE_CENTS -> Color(0xFFFFC45C)
+                                            else -> Color(0xFFFF8585)
+                                        },
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
+                                    if (detectedHz != null && !success && abs(cents) > 35) {
+                                        Text(
+                                            if (cents < 0) "PROVA A SALIRE LEGGERMENTE" else "PROVA A SCENDERE LEGGERMENTE",
+                                            color = Color.White.copy(alpha = .85f),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                             Button(
