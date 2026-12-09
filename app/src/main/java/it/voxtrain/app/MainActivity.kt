@@ -579,7 +579,7 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             .background(Color(0xFF03050B))
             .clickable(onClick = onStart)
     ) {
-        val artwork = painterResource(id = R.drawable.immagine_iniziale)
+        val artwork = painterResource(id = R.drawable.principale)
         // Estende la stessa grafica su tutto il display: il livello di sfondo
         // viene ritagliato e sfocato, mentre l'immagine principale resta integra.
         Image(
