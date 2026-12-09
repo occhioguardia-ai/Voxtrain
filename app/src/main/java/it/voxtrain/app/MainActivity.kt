@@ -237,7 +237,7 @@ private fun VoxTrainScreen() {
         recorderJob = null
         listening = false
         playingNote = false
-        targetMidi = if (targetMidi >= 71) 48 else targetMidi + 1
+        targetMidi = if (targetMidi >= 83) 36 else targetMidi + 1
         detectedHz = null
         detectedNote = "--"
         cents = 0
@@ -255,23 +255,22 @@ private fun VoxTrainScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .background(if (success) Color(0xFF079653) else bg)
-                .verticalScroll(rememberScrollState())
-                .padding(22.dp),
+                .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("VOXTRAIN", fontSize = 29.sp, fontWeight = FontWeight.Black, color = if (success) Color.White else mint)
-            Text("IL TUO ALLENATORE VOCALE", fontSize = 11.sp, color = muted, letterSpacing = 2.sp)
-            Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF18B86B) else panel), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("VOXTRAIN", fontSize = 25.sp, fontWeight = FontWeight.Black, color = if (success) Color.White else mint)
+            Text("IL TUO ALLENATORE VOCALE", fontSize = 9.sp, color = muted, letterSpacing = 2.sp)
+            Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF079653) else panel), shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("1 · ASCOLTA LA NOTA", color = mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(targetName, color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
+                    Text(targetName, color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
                     Text("${"%.1f".format(targetHz)} Hz", color = muted, fontSize = 16.sp)
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(3.dp))
                     Button(
                         onClick = { playTargetNote() },
                         enabled = !playingNote && !listening,
-                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = mint),
                         shape = RoundedCornerShape(14.dp)
                     ) {
@@ -279,25 +278,39 @@ private fun VoxTrainScreen() {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text("Ascolta il suono e memorizzalo. Poi prova a cantarlo.", color = muted, fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
+                            modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
-                            onClick = { targetMidi = (targetMidi - 1).coerceIn(48, 71); detectedHz = null; targetHeard = false; message = "Nota cambiata. Ascoltala prima di cantare." }
+                            onClick = { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa. Ascolta la nota." }
+                        ) { Text("− OTTAVA") }
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            enabled = !listening && !playingNote,
+                            onClick = { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta. Ascolta la nota." }
+                        ) { Text("+ OTTAVA") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            enabled = !listening && !playingNote,
+                            onClick = { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
                         ) { Text("− SEMITONO") }
                         OutlinedButton(
+                            modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
-                            onClick = { targetMidi = (targetMidi + 1).coerceIn(48, 71); detectedHz = null; targetHeard = false; message = "Nota cambiata. Ascoltala prima di cantare." }
+                            onClick = { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
                         ) { Text("+ SEMITONO") }
                     }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF18B86B) else panel), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (success) "PROVA SUPERATA!" else "2 · TOCCA A TE", color = if (success) Color.White else mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(detectedNote, fontSize = 38.sp, fontWeight = FontWeight.Bold,
+                Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(if (success) "PROVA SUPERATA!" else "2 · TOCCA A TE", color = if (success) Color.White else mint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(detectedNote, fontSize = 30.sp, fontWeight = FontWeight.Bold,
                         color = if (inTune) mint else Color.White)
                     Text(detectedHz?.let { "${"%.1f".format(it)} Hz" } ?: "In attesa della tua voce", color = muted)
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(5.dp))
                     val direction = when {
                         detectedHz == null -> "—"
                         abs(cents) <= TOLERANCE_CENTS -> "INTONAZIONE CENTRATA"
@@ -312,13 +325,13 @@ private fun VoxTrainScreen() {
                     )
                 }
             }
-            Text(message, color = if (success) Color.White else muted, fontSize = 13.sp)
+            Text(message, color = if (success) Color.White else muted, fontSize = 11.sp, maxLines = 2)
             Button(
                 onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
                 enabled = success || listening || targetHeard,
-                modifier = Modifier.fillMaxWidth().height(54.dp),
+                modifier = Modifier.fillMaxWidth().height(46.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (listening) Color(0xFFB94B59) else mint,
+                    containerColor = if (success) Color.White else if (listening) Color(0xFFB94B59) else mint,
                     disabledContainerColor = Color(0xFF394253)
                 ),
                 shape = RoundedCornerShape(16.dp)
@@ -330,7 +343,7 @@ private fun VoxTrainScreen() {
                         targetHeard -> "🎤  AVVIA: TOCCA A TE"
                         else -> "PRIMA ASCOLTA LA NOTA"
                     },
-                    color = if (listening || success) Color.White else Color(0xFF07130F),
+                    color = if (listening) Color.White else Color(0xFF07130F),
                     fontWeight = FontWeight.Bold
                 )
             }
