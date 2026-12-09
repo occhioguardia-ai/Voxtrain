@@ -267,116 +267,127 @@ private fun IntoniaScreen() {
         if (showWelcome) {
             VoxTrainWelcomeScreen(onStart = { showWelcome = false })
         } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(if (success) Color(0xFF079653) else bg)
-                .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
-                .padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Text("INTONIA", fontSize = 25.sp, fontWeight = FontWeight.Black, color = if (success) Color.White else mint)
-            Text("IL TUO ALLENATORE VOCALE", fontSize = 9.sp, color = muted, letterSpacing = 2.sp)
-            Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF079653) else panel), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("1 · ASCOLTA LA NOTA", color = mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(targetName, color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.Bold)
-                    Text("${"%.1f".format(targetHz)} Hz", color = muted, fontSize = 16.sp)
-                    Spacer(Modifier.height(3.dp))
+            BoxWithConstraints(
+                modifier = Modifier.fillMaxSize()
+                    .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
+                    .background(Color(0xB800030A))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                val compact = maxHeight < 700.dp
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("INTONIA", fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
+                        Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                        shape = RoundedCornerShape(24.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, mint)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(if (compact) 10.dp else 14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            Text("ESERCIZIO DI INTONAZIONE", color = mint, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                            Text(targetName, color = Color.White, fontSize = if (compact) 44.sp else 52.sp, fontWeight = FontWeight.Black)
+                            Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .85f), fontSize = 15.sp)
+                            Text(
+                                when {
+                                    success -> "✓ INTONAZIONE CENTRATA"
+                                    detectedHz == null -> "Ascolta la nota e poi cantala"
+                                    inTune -> "✓ NOTA VICINA AL BERSAGLIO"
+                                    cents < 0 -> "↑ ALZA LEGGERMENTE LA VOCE"
+                                    else -> "↓ ABBASSA LEGGERMENTE LA VOCE"
+                                },
+                                color = if (success || inTune) Color(0xFF52F58A) else Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                            Text(
+                                detectedHz?.let { "${"%.1f".format(it)} Hz  ·  ${if (cents > 0) "+" else ""}$cents cent" }
+                                    ?: "Tolleranza per principianti: ±$TOLERANCE_CENTS cent",
+                                color = Color.White.copy(alpha = .78f), fontSize = 11.sp
+                            )
+                        }
+                    }
+
                     Button(
                         onClick = {
                             if (playingNote) {
                                 try { noteTrack?.pause(); noteTrack?.flush(); noteTrack?.stop() } catch (_: Exception) {}
                                 playingNote = false
                                 targetHeard = true
-                                message = "Nota bloccata. Ora puoi provare a cantarla."
+                                message = "Nota bloccata. Ora puoi cantarla."
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 48.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = mint),
                         shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA (5 SEC)", color = Color(0xFF07130F), fontWeight = FontWeight.Bold)
+                        Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Text("Ascolta il suono e memorizzalo. Poi prova a cantarlo.", color = muted, fontSize = 13.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            enabled = !listening && !playingNote,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
-                            onClick = { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa. Ascolta la nota." }
-                        ) { Text("− OTTAVA", color = Color.White, fontWeight = FontWeight.Bold) }
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            enabled = !listening && !playingNote,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
-                            onClick = { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta. Ascolta la nota." }
-                        ) { Text("+ OTTAVA", color = Color.White, fontWeight = FontWeight.Bold) }
+
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        @Composable
+                        fun TuneKey(label: String, enabled: Boolean, action: () -> Unit) {
+                            OutlinedButton(
+                                onClick = action, enabled = enabled,
+                                modifier = Modifier.weight(1f).height(if (compact) 42.dp else 48.dp),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 2.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = androidx.compose.foundation.BorderStroke(1.dp, mint),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White, disabledContentColor = muted)
+                            ) { Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+                        }
+                        val canChange = !listening && !playingNote
+                        TuneKey("− OTTAVA", canChange) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
+                        TuneKey("+ OTTAVA", canChange) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
+                        TuneKey("− SEMITONO", canChange) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
+                        TuneKey("+ SEMITONO", canChange) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            enabled = !listening && !playingNote,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
-                            onClick = { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
-                        ) { Text("− SEMITONO", color = Color.White, fontWeight = FontWeight.Bold) }
-                        OutlinedButton(
-                            modifier = Modifier.weight(1f),
-                            enabled = !listening && !playingNote,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
-                            onClick = { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
-                        ) { Text("+ SEMITONO", color = Color.White, fontWeight = FontWeight.Bold) }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                        shape = RoundedCornerShape(18.dp),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(message, color = Color.White, fontSize = 11.sp, maxLines = 2)
+                            Spacer(Modifier.height(5.dp))
+                            Button(
+                                onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
+                                enabled = success || listening || targetHeard,
+                                modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 46.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else mint,
+                                    disabledContainerColor = Color(0xFF414957)
+                                ),
+                                shape = RoundedCornerShape(13.dp)
+                            ) {
+                                Text(
+                                    when {
+                                        success -> "»  PROSSIMA NOTA"
+                                        listening -> "■  FERMA PROVA"
+                                        targetHeard -> "🎤  CANTA E VERIFICA"
+                                        else -> "PRIMA ASCOLTA LA NOTA"
+                                    },
+                                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp
+                                )
+                            }
+                        }
                     }
+                    Text("by M. de Riggi", color = Color.White.copy(alpha = .8f), fontSize = 10.sp, fontWeight = FontWeight.Light)
                 }
             }
-            Card(colors = CardDefaults.cardColors(containerColor = if (success) Color(0xFF18B86B) else panel), shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(if (success) "PROVA SUPERATA!" else "2 · TOCCA A TE", color = if (success) Color.White else mint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(detectedNote, fontSize = 30.sp, fontWeight = FontWeight.Bold,
-                        color = if (inTune) mint else Color.White)
-                    Text(detectedHz?.let { "${"%.1f".format(it)} Hz" } ?: "In attesa della tua voce", color = muted)
-                    Spacer(Modifier.height(5.dp))
-                    val direction = when {
-                        detectedHz == null -> "—"
-                        abs(cents) <= TOLERANCE_CENTS -> "INTONAZIONE CENTRATA"
-                        cents < 0 -> "↑ ALZA LEGGERMENTE"
-                        else -> "↓ ABBASSA LEGGERMENTE"
-                    }
-                    Text(if (success) "✓ NOTA PERFETTA" else direction, color = if (success) Color.White else if (inTune) mint else Color(0xFFFFB45C), fontWeight = FontWeight.Bold)
-                    Text(
-                        if (detectedHz == null) "Scostamento consentito: ±$TOLERANCE_CENTS cent"
-                        else "Scostamento: ${if (cents > 0) "+" else ""}$cents cent · tolleranza ±$TOLERANCE_CENTS",
-                        color = muted, fontSize = 13.sp
-                    )
-                }
-            }
-            Text(message, color = if (success) Color.White else muted, fontSize = 11.sp, maxLines = 2)
-            Button(
-                onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
-                enabled = success || listening || targetHeard,
-                modifier = Modifier.fillMaxWidth().height(46.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (success) Color.White else if (listening) Color(0xFFB94B59) else mint,
-                    disabledContainerColor = Color(0xFF394253)
-                ),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Text(
-                    when {
-                        success -> "✓  PROSSIMA NOTA"
-                        listening -> "FERMA PROVA"
-                        targetHeard -> "🎤  AVVIA: TOCCA A TE"
-                        else -> "PRIMA ASCOLTA LA NOTA"
-                    },
-                    color = if (listening) Color.White else Color(0xFF07130F),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-            Text("TOLLERANZA · ±$TOLERANCE_CENTS CENT · PROVA VOCALE FLESSIBILE", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
-        }
         }
     }
 }
