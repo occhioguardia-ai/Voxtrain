@@ -537,33 +537,75 @@ private fun frequencyToNote(hz: Double): String {
 }
 
 private fun estimatePitch(input: DoubleArray, sampleRate: Int): Double? {
-    if (input.size < 1024) return null
+    // Rilevamento fondamentale con YIN: riduce gli errori di ottava causati
+    // dalle armoniche della voce e gestisce meglio timbri e vibrato.
+    if (input.size < 2048) return null
     val x = input.copyOf()
     val mean = x.average()
     for (i in x.indices) x[i] -= mean
     val rms = sqrt(x.sumOf { it * it } / x.size)
     if (rms < 0.008) return null
 
-    val minLag = sampleRate / 1000
+    val minLag = max(2, sampleRate / 1000)
     val maxLag = min(sampleRate / 65, x.size / 2)
-    var bestLag = -1
-    var bestCorrelation = 0.0
-    for (lag in minLag..maxLag) {
-        var corr = 0.0
-        var energyA = 0.0
-        var energyB = 0.0
+    if (maxLag <= minLag + 2) return null
+
+    val difference = DoubleArray(maxLag + 1)
+    for (lag in 1..maxLag) {
+        var sum = 0.0
         val limit = x.size - lag
         for (i in 0 until limit) {
-            corr += x[i] * x[i + lag]
-            energyA += x[i] * x[i]
-            energyB += x[i + lag] * x[i + lag]
+            val delta = x[i] - x[i + lag]
+            sum += delta * delta
         }
-        val normalized = corr / sqrt((energyA * energyB).coerceAtLeast(1e-12))
-        if (normalized > bestCorrelation) {
-            bestCorrelation = normalized
-            bestLag = lag
-        }
+        difference[lag] = sum
     }
-    if (bestLag <= 0 || bestCorrelation < 0.55) return null
-    return sampleRate.toDouble() / bestLag
+
+    // Cumulative Mean Normalized Difference Function (CMNDF).
+    val cmndf = DoubleArray(maxLag + 1)
+    cmndf[0] = 1.0
+    var runningSum = 0.0
+    for (lag in 1..maxLag) {
+        runningSum += difference[lag]
+        cmndf[lag] = if (runningSum > 1e-12) difference[lag] * lag / runningSum else 1.0
+    }
+
+    // Prefer the first convincing valley, rather than a later harmonic valley:
+    // this helps preserve the sung octave (e.g. DO4, not DO3 or DO5).
+    val threshold = 0.16
+    var chosenLag = -1
+    var lag = minLag
+    while (lag < maxLag) {
+        if (cmndf[lag] < threshold) {
+            while (lag + 1 <= maxLag && cmndf[lag + 1] < cmndf[lag]) lag++
+            chosenLag = lag
+            break
+        }
+        lag++
+    }
+    if (chosenLag < 0) {
+        var best = Double.POSITIVE_INFINITY
+        for (candidate in minLag..maxLag) {
+            if (cmndf[candidate] < best) {
+                best = cmndf[candidate]
+                chosenLag = candidate
+            }
+        }
+        if (chosenLag < 0 || best > 0.30) return null
+    }
+
+    // Sub-sample parabolic interpolation improves pitch precision.
+    val refinedLag = if (chosenLag > minLag && chosenLag < maxLag) {
+        val left = cmndf[chosenLag - 1]
+        val center = cmndf[chosenLag]
+        val right = cmndf[chosenLag + 1]
+        val denominator = left - 2.0 * center + right
+        if (kotlin.math.abs(denominator) > 1e-12) {
+            chosenLag + 0.5 * (left - right) / denominator
+        } else chosenLag.toDouble()
+    } else chosenLag.toDouble()
+
+    if (refinedLag <= 0.0) return null
+    val frequency = sampleRate.toDouble() / refinedLag
+    return frequency.takeIf { it in 65.0..1000.0 }
 }
