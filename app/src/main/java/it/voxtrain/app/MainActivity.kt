@@ -467,29 +467,103 @@ private fun IntoniaScreen() {
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Color(0xFF03050B))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF030916), Color(0xFF080B18), Color(0xFF02040A))
+                )
+            )
             .clickable(onClick = onStart)
+            .padding(horizontal = 22.dp, vertical = 18.dp)
     ) {
-        val artwork = painterResource(id = R.drawable.immagine_iniziale)
-        // Estende la stessa grafica su tutto il display: il livello di sfondo
-        // viene ritagliato e sfocato, mentre l'immagine principale resta integra.
-        Image(
-            painter = artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().blur(18.dp),
-            contentScale = ContentScale.Crop,
-            alpha = 0.92f
-        )
-        Box(Modifier.fillMaxSize().background(Color(0x44000510)))
-        Image(
-            painter = artwork,
-            contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxSize()
-                .padding(vertical = 10.dp),
-            contentScale = ContentScale.Fit
-        )
+        val compact = maxHeight < 700.dp
+        val blue = Color(0xFF21C8FF)
+        val red = Color(0xFFFF3545)
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceEvenly
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "♫  INTONIA",
+                    color = Color.White,
+                    fontSize = if (compact) 34.sp else 42.sp,
+                    fontWeight = FontWeight.Black
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "GIOCO DI RICONOSCIMENTO DELLE NOTE",
+                    color = Color(0xFFDCEBFA),
+                    fontSize = if (compact) 10.sp else 12.sp,
+                    letterSpacing = 2.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🎙", fontSize = if (compact) 76.sp else 96.sp)
+                Text(
+                    "Scegli la tua modalità",
+                    color = Color.White,
+                    fontSize = if (compact) 19.sp else 22.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                        .border(2.dp, blue, RoundedCornerShape(22.dp))
+                        .background(Color(0xFF061C32), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 10.dp, vertical = if (compact) 14.dp else 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("♫", color = blue, fontSize = if (compact) 34.sp else 42.sp)
+                    Text("SEMPLICE", color = Color.White, fontSize = if (compact) 16.sp else 19.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Riconoscimento delle note più accessibile, ideale per allenarsi e divertirsi.",
+                        color = Color(0xFFEAF6FF),
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        lineHeight = if (compact) 15.sp else 18.sp
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f)
+                        .border(2.dp, red, RoundedCornerShape(22.dp))
+                        .background(Color(0xFF300B15), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 10.dp, vertical = if (compact) 14.dp else 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("▥", color = red, fontSize = if (compact) 34.sp else 42.sp)
+                    Text("PROFESSIONALE", color = Color.White, fontSize = if (compact) 14.sp else 17.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Maggiore precisione e tolleranza più rigorosa, per un allenamento avanzato.",
+                        color = Color(0xFFFFEDF0),
+                        fontSize = if (compact) 11.sp else 13.sp,
+                        lineHeight = if (compact) 15.sp else 18.sp
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    "TOCCA PER INIZIARE",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.5.sp
+                )
+                Spacer(Modifier.height(5.dp))
+                Text(
+                    "La modalità si può cambiare anche durante l'uso",
+                    color = Color(0xFF9FB5CC),
+                    fontSize = 10.sp
+                )
+                Text("♫  ━━━━━━━━━━━━━━━━━  ♫", color = Color(0xFF8DCFFF), fontSize = 16.sp)
+            }
+        }
     }
 }
 
