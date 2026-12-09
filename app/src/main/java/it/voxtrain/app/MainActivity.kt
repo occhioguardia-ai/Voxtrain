@@ -376,6 +376,24 @@ private fun IntoniaScreen() {
                         TuneKey("+ SEMITONO", canChange) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
                     }
 
+                    // Selezione diretta delle sette note naturali, nella stessa ottava.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        val scaleNotes = listOf("DO", "RE", "MI", "FA", "SOL", "LA", "SI")
+                        val scaleMidi = listOf(0, 2, 4, 5, 7, 9, 11)
+                        scaleNotes.forEachIndexed { index, label ->
+                            TuneKey(label, !listening && !playingNote) {
+                                targetMidi = ((targetMidi / 12) * 12 + scaleMidi[index]).coerceIn(36, 83)
+                                detectedHz = null
+                                detectedNote = "--"
+                                cents = 0
+                                targetHeard = false
+                                success = false
+                                holdStartedAt = 0L
+                                message = "Hai scelto $label. Ascolta la nota prima di cantarla."
+                            }
+                        }
+                    }
+
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
