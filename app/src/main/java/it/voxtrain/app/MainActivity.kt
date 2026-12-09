@@ -421,8 +421,8 @@ private fun IntoniaScreen() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
-                                    .height(42.dp)
-                                    .shadow(10.dp, buttonShape)
+                                    .height(36.dp)
+                                    .shadow(8.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
                                             if (selected) listOf(
