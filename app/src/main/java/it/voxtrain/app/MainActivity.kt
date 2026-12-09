@@ -19,6 +19,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,7 +55,7 @@ private const val HOLD_WINDOW_MS = 3000L
 private const val REQUIRED_IN_TUNE_RATIO = 0.70
 private val bg = Color(0xFF10131B)
 private val panel = Color(0xFF1B2130)
-private val mint = Color(0xFF43D9A3)
+private val mint = Color(0xFFFF3545)
 private val muted = Color(0xFF9BA7BA)
 
 @Composable
@@ -269,6 +271,7 @@ private fun IntoniaScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .background(if (success) Color(0xFF079653) else bg)
+                .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -303,25 +306,29 @@ private fun IntoniaScreen() {
                         OutlinedButton(
                             modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
                             onClick = { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa. Ascolta la nota." }
-                        ) { Text("− OTTAVA") }
+                        ) { Text("− OTTAVA", color = Color.White, fontWeight = FontWeight.Bold) }
                         OutlinedButton(
                             modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
                             onClick = { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta. Ascolta la nota." }
-                        ) { Text("+ OTTAVA") }
+                        ) { Text("+ OTTAVA", color = Color.White, fontWeight = FontWeight.Bold) }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
                             onClick = { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
-                        ) { Text("− SEMITONO") }
+                        ) { Text("− SEMITONO", color = Color.White, fontWeight = FontWeight.Bold) }
                         OutlinedButton(
                             modifier = Modifier.weight(1f),
                             enabled = !listening && !playingNote,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, mint),
                             onClick = { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Nota cambiata. Ascoltala prima di cantare." }
-                        ) { Text("+ SEMITONO") }
+                        ) { Text("+ SEMITONO", color = Color.White, fontWeight = FontWeight.Bold) }
                     }
                 }
             }
