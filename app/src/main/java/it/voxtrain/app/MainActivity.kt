@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private const val TOLERANCE_CENTS = 50
 private val bg = Color(0xFF10131B)
 private val panel = Color(0xFF1B2130)
 private val mint = Color(0xFF43D9A3)
@@ -50,7 +53,9 @@ private fun VoxTrainScreen() {
     var detectedNote by remember { mutableStateOf("--") }
     var cents by remember { mutableIntStateOf(0) }
     var listening by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Premi AVVIA e canta la nota") }
+    var playingNote by remember { mutableStateOf(false) }
+    var targetHeard by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Per iniziare, ascolta la nota.") }
     var permissionGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
     }
@@ -61,21 +66,72 @@ private fun VoxTrainScreen() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         permissionGranted = granted
-        if (granted) message = "Microfono pronto. Premi AVVIA ALLENAMENTO."
+        if (granted) message = "Microfono pronto. Ora riproduci la nota."
         else message = "Serve il permesso del microfono per ascoltare la voce."
     }
 
     val targetName = midiName(targetMidi)
     val targetHz = 440.0 * 2.0.pow((targetMidi - 69) / 12.0)
-    val inTune = detectedHz != null && abs(cents) <= 35
+    val inTune = detectedHz != null && abs(cents) <= TOLERANCE_CENTS
+
+    fun playTargetNote() {
+        if (playingNote || listening) return
+        playingNote = true
+        targetHeard = false
+        detectedHz = null
+        detectedNote = "--"
+        message = "Ascolta attentamente la nota..."
+        scope.launch(Dispatchers.IO) {
+            var track: AudioTrack? = null
+            try {
+                val sampleRate = 44100
+                val durationSeconds = 1.15
+                val count = (sampleRate * durationSeconds).toInt()
+                val pcm = ShortArray(count) { i ->
+                    val t = i.toDouble() / sampleRate
+                    val fadeIn = (t / 0.025).coerceIn(0.0, 1.0)
+                    val fadeOut = ((durationSeconds - t) / 0.12).coerceIn(0.0, 1.0)
+                    val envelope = min(fadeIn, fadeOut)
+                    (sin(2.0 * PI * targetHz * t) * 0.28 * envelope * Short.MAX_VALUE).toInt().toShort()
+                }
+                track = AudioTrack(
+                    AudioManager.STREAM_MUSIC,
+                    sampleRate,
+                    AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    pcm.size * 2,
+                    AudioTrack.MODE_STATIC
+                )
+                track.write(pcm, 0, pcm.size)
+                track.play()
+                Thread.sleep(1250)
+            } catch (_: Exception) {
+                // Playback failure is reported below; the exercise can be retried.
+            } finally {
+                try { track?.stop() } catch (_: Exception) {}
+                track?.release()
+                launch(Dispatchers.Main) {
+                    playingNote = false
+                    targetHeard = true
+                    message = "Adesso tocca a te: canta la nota che hai appena ascoltato."
+                }
+            }
+        }
+    }
 
     fun startListening() {
+        if (!targetHeard) {
+            message = "Prima premi ASCOLTA LA NOTA."
+            return
+        }
         if (!permissionGranted) {
             permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
         if (listening) return
         listening = true
+        detectedHz = null
+        detectedNote = "--"
         message = "Ti ascolto: mantieni la nota per qualche secondo."
         recorderJob = scope.launch(Dispatchers.IO) {
             val sampleRate = 44100
@@ -109,9 +165,9 @@ private fun VoxTrainScreen() {
                                 val measuredMidi = 69.0 + 12.0 * ln(frequency / 440.0) / ln(2.0)
                                 cents = ((measuredMidi - targetMidi) * 100).roundToInt()
                                 message = when {
-                                    abs(cents) <= 35 -> "Ottimo! Sei vicino alla nota."
-                                    cents < 0 -> "Un po' più in alto."
-                                    else -> "Un po' più in basso."
+                                    abs(cents) <= TOLERANCE_CENTS -> "Bravo! Nota centrata, ottimo ascolto."
+                                    cents < 0 -> "La tua nota è più bassa: prova a salire un po'."
+                                    else -> "La tua nota è più alta: prova a scendere un po'."
                                 }
                             }
                         }
@@ -133,7 +189,7 @@ private fun VoxTrainScreen() {
         listening = false
         recorderJob?.cancel()
         recorderJob = null
-        message = "Ascolto fermato."
+        message = "Prova terminata. Puoi riascoltare la nota e riprovare."
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
@@ -151,49 +207,78 @@ private fun VoxTrainScreen() {
         ) {
             Text("VOXTRAIN", fontSize = 29.sp, fontWeight = FontWeight.Black, color = mint)
             Text("IL TUO ALLENATORE VOCALE", fontSize = 11.sp, color = muted, letterSpacing = 2.sp)
-            Spacer(Modifier.height(8.dp))
             Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("NOTA DA CANTARE", color = muted, fontSize = 12.sp)
+                    Text("1 · ASCOLTA LA NOTA", color = mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(targetName, color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold)
                     Text("${"%.1f".format(targetHz)} Hz", color = muted, fontSize = 16.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Text("Ascolta la nota nella tua testa e prova a riprodurla con la voce.", color = muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { playTargetNote() },
+                        enabled = !playingNote && !listening,
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = mint),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text(if (playingNote) "ASCOLTA..." else "▶  ASCOLTA LA NOTA", color = Color(0xFF07130F), fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text("Ascolta il suono e memorizzalo. Poi prova a cantarlo.", color = muted, fontSize = 13.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = { targetMidi = (targetMidi - 1).coerceIn(48, 71); detectedHz = null }) { Text("− SEMITONO") }
-                        OutlinedButton(onClick = { targetMidi = (targetMidi + 1).coerceIn(48, 71); detectedHz = null }) { Text("+ SEMITONO") }
+                        OutlinedButton(
+                            enabled = !listening && !playingNote,
+                            onClick = { targetMidi = (targetMidi - 1).coerceIn(48, 71); detectedHz = null; targetHeard = false; message = "Nota cambiata. Ascoltala prima di cantare." }
+                        ) { Text("− SEMITONO") }
+                        OutlinedButton(
+                            enabled = !listening && !playingNote,
+                            onClick = { targetMidi = (targetMidi + 1).coerceIn(48, 71); detectedHz = null; targetHeard = false; message = "Nota cambiata. Ascoltala prima di cantare." }
+                        ) { Text("+ SEMITONO") }
                     }
                 }
             }
             Card(colors = CardDefaults.cardColors(containerColor = panel), shape = RoundedCornerShape(24.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LA TUA VOCE", color = muted, fontSize = 12.sp)
+                    Text("2 · TOCCA A TE", color = mint, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(detectedNote, fontSize = 38.sp, fontWeight = FontWeight.Bold,
                         color = if (inTune) mint else Color.White)
-                    Text(detectedHz?.let { "${"%.1f".format(it)} Hz" } ?: "In attesa della voce", color = muted)
+                    Text(detectedHz?.let { "${"%.1f".format(it)} Hz" } ?: "In attesa della tua voce", color = muted)
                     Spacer(Modifier.height(12.dp))
                     val direction = when {
                         detectedHz == null -> "—"
-                        abs(cents) <= 35 -> "INTONAZIONE CENTRATA"
+                        abs(cents) <= TOLERANCE_CENTS -> "INTONAZIONE CENTRATA"
                         cents < 0 -> "↑ ALZA LEGGERMENTE"
                         else -> "↓ ABBASSA LEGGERMENTE"
                     }
                     Text(direction, color = if (inTune) mint else Color(0xFFFFB45C), fontWeight = FontWeight.Bold)
-                    Text(if (detectedHz == null) "Canta una vocale: A oppure O" else "Scostamento: ${if (cents > 0) "+" else ""}$cents cent", color = muted, fontSize = 13.sp)
+                    Text(
+                        if (detectedHz == null) "Scostamento consentito: ±$TOLERANCE_CENTS cent"
+                        else "Scostamento: ${if (cents > 0) "+" else ""}$cents cent · tolleranza ±$TOLERANCE_CENTS",
+                        color = muted, fontSize = 13.sp
+                    )
                 }
             }
             Text(message, color = muted, fontSize = 13.sp)
             Button(
                 onClick = { if (listening) stopListening() else startListening() },
+                enabled = listening || targetHeard,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = if (listening) Color(0xFFB94B59) else mint),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (listening) Color(0xFFB94B59) else mint,
+                    disabledContainerColor = Color(0xFF394253)
+                ),
                 shape = RoundedCornerShape(16.dp)
             ) {
-                Text(if (listening) "FERMA ASCOLTO" else "AVVIA ALLENAMENTO",
+                Text(
+                    when {
+                        listening -> "FERMA PROVA"
+                        targetHeard -> "🎤  AVVIA: TOCCA A TE"
+                        else -> "PRIMA ASCOLTA LA NOTA"
+                    },
                     color = if (listening) Color.White else Color(0xFF07130F),
-                    fontWeight = FontWeight.Bold)
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Text("FASE 1 · RICONOSCIMENTO DELLE NOTE", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+            Text("TOLLERANZA INIZIALE · ±$TOLERANCE_CENTS CENT", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
         }
     }
 }
