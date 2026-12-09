@@ -311,7 +311,7 @@ private fun IntoniaScreen() {
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
-                    .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
+                    .paint(painterResource(id = if (simpleMode) R.drawable.base else R.drawable.professionale), contentScale = ContentScale.Fit)
                     .background(Color(0xB800030A))
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 5.dp)
@@ -654,204 +654,213 @@ private fun IntoniaScreen() {
 private fun IntoniaChallengeScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var playerCount by remember { mutableIntStateOf(2) }
+    var playerCount by remember { mutableIntStateOf(1) }
     var names by remember { mutableStateOf(listOf("Giocatore 1", "Giocatore 2", "Giocatore 3", "Giocatore 4")) }
     var started by remember { mutableStateOf(false) }
     var round by remember { mutableIntStateOf(1) }
     var player by remember { mutableIntStateOf(0) }
-    var target by remember { mutableIntStateOf(60) }
-    var seconds by remember { mutableIntStateOf(5) }
+    var level by remember { mutableIntStateOf(1) }
+    var sequence by remember { mutableStateOf(listOf(60)) }
     var recording by remember { mutableStateOf(false) }
     var heard by remember { mutableStateOf(false) }
-    var resultReady by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("Scegli i giocatori e inizia la partita.") }
-    var centsResult by remember { mutableStateOf<Int?>(null) }
+    var resultReady by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf("Inizia dal primo livello: una nota sola.") }
+    var noteResults by remember { mutableStateOf(listOf<Boolean>()) }
     var scores by remember { mutableStateOf(listOf(0,0,0,0)) }
-    var streaks by remember { mutableStateOf(listOf(0,0,0,0)) }
-    var bestStreaks by remember { mutableStateOf(listOf(0,0,0,0)) }
+    var levels by remember { mutableStateOf(listOf(1,1,1,1)) }
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val accent = Color(0xFFB65CFF)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-    val note = midiName(target)
+    val levelNames = listOf("Nota singola", "Due note consecutive", "Tre note consecutive", "Piccola melodia", "Melodia con salti", "Melodia avanzata")
+    val count = when(level) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
+    val noteNames = sequence.joinToString("  →  ") { midiName(it) }
 
-    fun playNote() {
+    fun makeSequence(stage: Int): List<Int> {
+        val scale = listOf(60,62,64,65,67,69,71,72)
+        val length = when(stage) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
+        val first = scale.random()
+        val result = mutableListOf(first)
+        repeat(length-1) { index ->
+            val step = when(stage) {
+                1,2 -> listOf(-2,2,3,-3,4).random()
+                3 -> listOf(-4,-2,2,4,5).random()
+                4 -> listOf(-3,-2,2,3,4).random()
+                else -> listOf(-7,-5,-3,2,4,5,7).random()
+            }
+            result.add((result.last()+step).coerceIn(55,79))
+        }
+        return result
+    }
+
+    fun playSequence() {
         if (busy || recording || resultReady) return
-        busy = true
-        heard = false
+        busy = true; heard = false
+        val sequenceCopy = sequence
         scope.launch(Dispatchers.IO) {
             var track: AudioTrack? = null
             try {
                 val rate = 44100
-                val duration = 2.0
-                val hz = 440.0 * 2.0.pow((target - 69) / 12.0)
-                val pcm = ShortArray((rate * duration).toInt()) { i ->
-                    val t = i.toDouble() / rate
-                    (sin(2.0 * PI * hz * t) * 0.25 * min((t / .03).coerceIn(0.0,1.0), ((duration-t)/.1).coerceIn(0.0,1.0)) * Short.MAX_VALUE).toInt().toShort()
+                val noteDuration = 0.72
+                val gap = 0.16
+                val pcm = ShortArray((rate*(sequenceCopy.size*(noteDuration+gap))).toInt())
+                sequenceCopy.forEachIndexed { index, midi ->
+                    val hz = 440.0 * 2.0.pow((midi-69)/12.0)
+                    val offset = (index*(noteDuration+gap)*rate).toInt()
+                    val length = (noteDuration*rate).toInt()
+                    for (i in 0 until length) {
+                        val t=i.toDouble()/rate
+                        val envelope=min((t/.025).coerceIn(0.0,1.0),((noteDuration-t)/.08).coerceIn(0.0,1.0))
+                        pcm[offset+i]=(sin(2.0*PI*hz*t)*.25*envelope*Short.MAX_VALUE).toInt().toShort()
+                    }
                 }
-                track = AudioTrack(AudioManager.STREAM_MUSIC, rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT, pcm.size*2, AudioTrack.MODE_STATIC)
-                track.write(pcm,0,pcm.size)
-                track.play()
-                delay(2050)
+                track=AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.size*2,AudioTrack.MODE_STATIC)
+                track.write(pcm,0,pcm.size); track.play()
+                delay((sequenceCopy.size*(noteDuration+gap)*1000).toLong()+150)
             } catch (_: Exception) {
             } finally {
-                try { track?.stop() } catch (_: Exception) {}
-                track?.release()
-                withContext(Dispatchers.Main) { busy = false; heard = true; message = "Ora canta: hai 5 secondi!" }
+                try { track?.stop() } catch (_: Exception) {}; track?.release()
+                withContext(Dispatchers.Main) { busy=false; heard=true; message="Ora ripeti la sequenza nello stesso ordine." }
             }
         }
     }
 
-    fun sing() {
+    fun singSequence() {
         if (!heard || busy || recording || resultReady) return
         if (!allowed) { permission.launch(Manifest.permission.RECORD_AUDIO); return }
-        recording = true
-        seconds = 5
-        centsResult = null
-        message = "CANTA ORA!"
+        recording=true; heard=false; noteResults=listOf(); message="Canta la sequenza: una nota dopo l'altra."
+        val sequenceCopy=sequence
         scope.launch {
-            val capture = launch(Dispatchers.IO) {
-                val rate = 44100
-                val bufferSize = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)
-                var recorder: AudioRecord? = null
-                val offsets = mutableListOf<Double>()
+            val capture=launch(Dispatchers.IO) {
+                val rate=44100
+                val bufferSize=AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(8192)
+                var recorder: AudioRecord?=null
+                val pitches=MutableList(sequenceCopy.size) { mutableListOf<Double>() }
                 try {
-                    recorder = AudioRecord(MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize*2)
-                    if (recorder.state == AudioRecord.STATE_INITIALIZED) {
+                    recorder=AudioRecord(MediaRecorder.AudioSource.MIC,rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize*2)
+                    if(recorder.state==AudioRecord.STATE_INITIALIZED) {
                         recorder.startRecording()
-                        val buffer = ShortArray(4096)
-                        val start = SystemClock.elapsedRealtime()
-                        while (SystemClock.elapsedRealtime()-start < 5000L && kotlinx.coroutines.currentCoroutineContext().isActive) {
-                            val n = recorder.read(buffer,0,buffer.size)
-                            if (n > 0) {
-                                val hz = estimatePitch(DoubleArray(n) { buffer[it].toDouble()/32768.0 },rate)
-                                if (hz != null) {
-                                    val midi = 69.0 + 12.0*ln(hz/440.0)/ln(2.0)
-                                    offsets.add((midi-target)*100.0)
+                        val buffer=ShortArray(4096)
+                        val totalMs=sequenceCopy.size*1150L
+                        val start=SystemClock.elapsedRealtime()
+                        while(SystemClock.elapsedRealtime()-start<totalMs && kotlinx.coroutines.currentCoroutineContext().isActive) {
+                            val elapsed=SystemClock.elapsedRealtime()-start
+                            val n=recorder.read(buffer,0,buffer.size)
+                            if(n>0) {
+                                val hz=estimatePitch(DoubleArray(n){buffer[it].toDouble()/32768.0},rate)
+                                if(hz!=null && hz in 65.0..1000.0) {
+                                    val index=(elapsed/1150L).toInt().coerceIn(0,sequenceCopy.lastIndex)
+                                    val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
+                                    pitches[index].add(midi)
                                 }
                             }
                         }
                     }
-                } catch (_: SecurityException) {
+                } catch (_: Exception) {
                 } finally {
-                    try { recorder?.stop() } catch (_: Exception) {}
-                    recorder?.release()
+                    try { recorder?.stop() } catch (_: Exception) {}; recorder?.release()
+                }
+                val results=sequenceCopy.mapIndexed { i,target ->
+                    val values=pitches[i]
+                    if(values.isEmpty()) false else {
+                        val sorted=values.sorted()
+                        val median=sorted[sorted.size/2]
+                        abs((median-target)*100.0)<=if(level<=3) 65.0 else 45.0
+                    }
                 }
                 withContext(Dispatchers.Main) {
-                    val average = if (offsets.isEmpty()) null else offsets.average()
-                    centsResult = average?.roundToInt()
-                    val distance = average?.let { abs(it) }
-                    val pts = when {
-                        distance == null -> 0
-                        distance <= 5 -> 1000
-                        distance <= 10 -> 900
-                        distance <= 20 -> 700
-                        distance <= 50 -> 400
-                        distance <= 100 -> 200
-                        else -> 0
+                    noteResults=results
+                    val good=results.count{it}
+                    val points=good*1000/sequenceCopy.size
+                    scores=scores.toMutableList().also{it[player]+=points}
+                    if(good==sequenceCopy.size && level<6) {
+                        levels=levels.toMutableList().also{it[player]=max(it[player],level+1)}
+                        message="SEQUENZA PERFETTA! +$points punti · livello successivo sbloccato."
+                    } else {
+                        message=if(good==sequenceCopy.size) "OTTIMO! Sequenza completata: +$points punti." else "Hai riconosciuto $good note su ${sequenceCopy.size}: +$points punti. Riprova per migliorare."
                     }
-                    scores = scores.toMutableList().also { it[player] += pts }
-                    streaks = streaks.toMutableList().also { it[player] = if (pts >= 700) it[player]+1 else 0 }
-                    bestStreaks = bestStreaks.toMutableList().also { it[player] = max(it[player],streaks[player]) }
-                    message = when {
-                        distance == null -> "Nessuna nota rilevata: 0 punti"
-                        distance <= 5 -> "PERFETTA! +1.000 punti"
-                        distance <= 10 -> "OTTIMA! +900 punti"
-                        distance <= 20 -> "MOLTO BENE! +700 punti"
-                        distance <= 50 -> "CI SEI QUASI! +400 punti"
-                        distance <= 100 -> "DA MIGLIORARE: +200 punti"
-                        else -> "NOTA LONTANA: 0 punti"
-                    }
-                    recording = false
-                    resultReady = true
-                    heard = false
+                    recording=false; resultReady=true
                 }
             }
-            for (n in 4 downTo 1) { delay(1000); seconds = n }
+            val total=sequenceCopy.size*1150L
+            val start=SystemClock.elapsedRealtime()
+            while(recording && SystemClock.elapsedRealtime()-start<total) {
+                val remaining=((total-(SystemClock.elapsedRealtime()-start)+999)/1000).toInt()
+                seconds=remaining
+                delay(200)
+            }
             capture.join()
         }
     }
 
     fun nextTurn() {
-        if (round == 10 && player == playerCount-1) {
-            started = false
-            message = "PARTITA TERMINATA! Classifica finale:"
-        } else {
-            if (player == playerCount-1) { player = 0; round++ } else player++
-            target = listOf(60,62,64,65,67,69,71,72,74,76).random()
-            heard = false
-            resultReady = false
-            centsResult = null
-            message = "Tocca a " + names[player] + ". Ascolta la nota."
+        if(round>=10 && player==playerCount-1) { started=false; message="PARTITA TERMINATA! Classifica finale." }
+        else {
+            if(player==playerCount-1) { player=0; round++ } else player++
+            level=levels[player].coerceIn(1,6)
+            sequence=makeSequence(level)
+            resultReady=false; heard=false; noteResults=listOf()
+            message="Tocca a ${names[player]}. Livello ${level}: ${levelNames[level-1]}."
         }
     }
 
-    Column(Modifier.fillMaxSize().paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
+    Column(Modifier.fillMaxSize().paint(painterResource(id=R.drawable.file_00000000321081f4915c32e8edeef53b),contentScale=ContentScale.Crop)
         .background(Color(0xE900030A)).statusBarsPadding().navigationBarsPadding()
-        .verticalScroll(rememberScrollState()).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Text("‹ INDIETRO", color = Color.White) }
-            Spacer(Modifier.weight(1f))
-            Text("INTONIA", color = Color.White, fontWeight = FontWeight.Black, fontSize = 22.sp)
+        .verticalScroll(rememberScrollState()).padding(14.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick=onBack){Text("‹ INDIETRO",color=Color.White)}
+            Spacer(Modifier.weight(1f)); Text("INTONIA",color=Color.White,fontWeight=FontWeight.Black,fontSize=22.sp)
         }
-        Text("🏆 SFIDA MUSICALE", color = accent, fontSize = 23.sp, fontWeight = FontWeight.Black)
-        if (!started) {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)), border = androidx.compose.foundation.BorderStroke(1.dp,accent)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Numero giocatori", color = Color.White, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        (1..4).forEach { n -> Button(onClick={playerCount=n}, modifier=Modifier.weight(1f),
-                            colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n) accent else Color(0xFF263449))) { Text(n.toString()) } }
-                    }
-                    repeat(playerCount) { i ->
-                        OutlinedTextField(value=names[i], onValueChange={v->names=names.toMutableList().also{it[i]=v}},
-                            label={Text("Giocatore "+(i+1))}, singleLine=true, modifier=Modifier.fillMaxWidth())
-                    }
-                    Text("10 turni a testa · 5 secondi per cantare · massimo 1.000 punti a nota", color=Color.White, fontSize=12.sp)
+        Text("SFIDA MUSICALE PROGRESSIVA",color=accent,fontSize=21.sp,fontWeight=FontWeight.Black)
+        if(!started) {
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold)
+                    Text("La difficoltà aumenta quando completi correttamente la sequenza. Ogni nota viene valutata nell'ordine in cui la canti.",color=Color.White,fontSize=13.sp)
+                    Text("Giocatori (partita sullo stesso telefono)",color=Color.White,fontWeight=FontWeight.Bold)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){(1..4).forEach{n->Button(onClick={playerCount=n},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449))){Text(n.toString())}}}
+                    repeat(playerCount){i->OutlinedTextField(value=names[i],onValueChange={v->names=names.toMutableList().also{it[i]=v}},label={Text("Giocatore "+(i+1))},singleLine=true,modifier=Modifier.fillMaxWidth())}
                     Button(onClick={
-                        scores=listOf(0,0,0,0); streaks=listOf(0,0,0,0); bestStreaks=listOf(0,0,0,0)
-                        round=1; player=0; target=listOf(60,62,64,65,67,69,71,72,74,76).random()
-                        started=true; resultReady=false; heard=false; message="Inizia "+names[0]+"!"
-                    }, modifier=Modifier.fillMaxWidth().height(50.dp), colors=ButtonDefaults.buttonColors(containerColor=accent)) {
-                        Text("▶ INIZIA LA PARTITA", fontWeight=FontWeight.Black)
-                    }
+                        scores=listOf(0,0,0,0);levels=listOf(1,1,1,1);round=1;player=0;level=1;sequence=makeSequence(1)
+                        started=true;resultReady=false;heard=false;noteResults=listOf();message="Inizia ${names[0]}: ascolta la prima nota."
+                    },modifier=Modifier.fillMaxWidth().height(50.dp),colors=ButtonDefaults.buttonColors(containerColor=accent)){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
                 }
             }
         } else {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)), border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment=Alignment.CenterHorizontally, verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("TURNO "+round+" / 10", color=accent, fontWeight=FontWeight.Bold)
-                    Text(names[player].ifBlank{"Giocatore "+(player+1)}, color=Color.White, fontSize=22.sp, fontWeight=FontWeight.Black)
-                    Text(note, color=Color.White, fontSize=58.sp, fontWeight=FontWeight.Black)
-                    if(recording) Text(seconds.toString(), color=if(seconds<=2) Color(0xFFFF5364) else accent, fontSize=44.sp, fontWeight=FontWeight.Black)
-                    Text(message, color=if(resultReady) Color(0xFF70F0A0) else Color.White, fontWeight=FontWeight.Bold)
-                    if(centsResult!=null) Text("Scostamento: "+centsResult+" cent", color=Color.White)
-                    Button(onClick={playNote()}, enabled=!busy && !recording && !resultReady, modifier=Modifier.fillMaxWidth().height(48.dp),
-                        colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))) { Text(if(busy) "RIPRODUZIONE..." else "♫ ASCOLTA LA NOTA") }
-                    Button(onClick={sing()}, enabled=heard && !recording && !busy && !resultReady, modifier=Modifier.fillMaxWidth().height(48.dp),
-                        colors=ButtonDefaults.buttonColors(containerColor=accent)) { Text("🎤 CANTA · 5 SECONDI") }
-                    if(resultReady) Button(onClick={nextTurn()}, modifier=Modifier.fillMaxWidth().height(48.dp),
-                        colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))) {
-                        Text(if(round==10 && player==playerCount-1) "CLASSIFICA FINALE" else "PROSSIMO GIOCATORE →")
+            Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                    Text("TURNO $round / 10 · LIVELLO $level",color=accent,fontWeight=FontWeight.Bold)
+                    Text(names[player],color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
+                    Text(levelNames[level-1],color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)24.sp else 32.sp,fontWeight=FontWeight.Black)
+                    Text("Ascolta, memorizza e ripeti tutte le note nell'ordine corretto.",color=Color.White,fontSize=12.sp)
+                    if(recording) Text("CANTA ORA · $seconds",color=accent,fontSize=32.sp,fontWeight=FontWeight.Black)
+                    Text(message,color=if(resultReady)Color(0xFF70F0A0)else Color.White,fontWeight=FontWeight.Bold)
+                    if(noteResults.isNotEmpty()) {
+                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){noteResults.forEachIndexed{i,ok->Text("${i+1}: ${if(ok)"✓" else "✕"}",color=if(ok)Color(0xFF70F0A0)else Color(0xFFFF6577),fontWeight=FontWeight.Black)}}
                     }
+                    Button(onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA LA SEQUENZA")}
+                    Button(onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=accent)){Text("🎤 RIPETI LA SEQUENZA")}
+                    if(resultReady) Button(onClick={nextTurn()},modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))){Text("PROSSIMO TURNO →")}
                 }
             }
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)), border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                Text(if(started) "CLASSIFICA" else "PUNTEGGIO", color=accent, fontWeight=FontWeight.Black)
-                if(started) (0 until playerCount).sortedByDescending{scores[it]}.forEachIndexed{rank,i->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically) {
-                        Text((rank+1).toString()+"°", color=accent, modifier=Modifier.width(30.dp), fontWeight=FontWeight.Bold)
-                        Text(names[i], color=Color.White, modifier=Modifier.weight(1f))
-                        Text(scores[i].toString()+" pt", color=Color.White, fontWeight=FontWeight.Bold)
-                        Text(" 🔥"+streaks[i], color=Color(0xFFFFC45C))
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))) {
+            Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                Text("CLASSIFICA",color=accent,fontWeight=FontWeight.Black)
+                if(started)(0 until playerCount).sortedByDescending{scores[it]}.forEachIndexed{rank,i->
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+                        Text("${rank+1}°",color=accent,modifier=Modifier.width(30.dp),fontWeight=FontWeight.Bold)
+                        Text(names[i],color=Color.White,modifier=Modifier.weight(1f))
+                        Text("${scores[i]} pt · livello ${levels[i]}",color=Color.White,fontWeight=FontWeight.Bold)
                     }
-                } else Text("Nota perfetta: 1.000 · ottima: 900 · buona: 700 · accettabile: 400 · lontana: 0 punti.", color=Color.White)
+                } else Text("Punteggio per nota corretta: 1.000 punti. Le sequenze diventano progressivamente più lunghe e difficili.",color=Color.White,fontSize=12.sp)
             }
         }
-        Text("by M. de Riggi", color=Color.White.copy(alpha=.8f), fontSize=12.sp)
+        Text("Gioco in rete Wi-Fi: da collegare nella prossima fase tecnica. Questa versione usa il dispositivo ospite per i turni.",color=Color(0xFFFFD18B),fontSize=11.sp)
+        Text("by M. de Riggi",color=Color.White.copy(alpha=.8f),fontSize=12.sp)
     }
 }
 
