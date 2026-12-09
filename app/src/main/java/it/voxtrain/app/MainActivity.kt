@@ -41,7 +41,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private const val TOLERANCE_CENTS = 50
+private const val TOLERANCE_CENTS = 80
+private const val HOLD_WINDOW_MS = 3000L
+private const val REQUIRED_IN_TUNE_RATIO = 0.70
 private val bg = Color(0xFF10131B)
 private val panel = Color(0xFF1B2130)
 private val mint = Color(0xFF43D9A3)
@@ -140,7 +142,7 @@ private fun VoxTrainScreen() {
         detectedNote = "--"
         success = false
         holdStartedAt = 0L
-        message = "Ti ascolto: mantieni la nota per 2 secondi."
+        message = "Ti ascolto: mantieni la nota per circa 3 secondi. Le piccole oscillazioni sono normali."
         recorderJob = scope.launch(Dispatchers.IO) {
             val sampleRate = 44100
             val minBuffer = AudioRecord.getMinBufferSize(
@@ -160,43 +162,54 @@ private fun VoxTrainScreen() {
                     return@launch
                 }
                 val buffer = ShortArray(4096)
+                val recentPitchChecks = mutableListOf<Pair<Long, Boolean>>()
                 audio.startRecording()
                 while (isActive) {
                     val count = audio.read(buffer, 0, buffer.size)
                     if (count > 0) {
                         val samples = DoubleArray(count) { buffer[it].toDouble() / 32768.0 }
                         val frequency = estimatePitch(samples, sampleRate)
-                        val completed = withContext(Dispatchers.Main) {
+                        val now = SystemClock.elapsedRealtime()
+                        val isInTune = withContext(Dispatchers.Main) {
                             if (frequency != null && frequency in 65.0..1000.0) {
                                 detectedHz = frequency
                                 detectedNote = frequencyToNote(frequency)
                                 val measuredMidi = 69.0 + 12.0 * ln(frequency / 440.0) / ln(2.0)
                                 cents = ((measuredMidi - targetMidi) * 100).roundToInt()
-                                if (abs(cents) <= TOLERANCE_CENTS) {
-                                    val now = SystemClock.elapsedRealtime()
-                                    if (holdStartedAt == 0L) holdStartedAt = now
-                                    val heldMs = now - holdStartedAt
-                                    if (heldMs >= 2000L) {
-                                        success = true
-                                        listening = false
-                                        message = "ECCELLENTE! Hai mantenuto la nota per 2 secondi."
-                                        true
-                                    } else {
-                                        val remaining = ((2000L - heldMs + 999L) / 1000L).coerceAtLeast(1L)
-                                        message = "Perfetto! Continua a tenerla... ancora $remaining secondo/i."
-                                        false
-                                    }
-                                } else {
-                                    holdStartedAt = 0L
-                                    message = if (cents < 0) "La nota è più bassa: prova a salire un po'." else "La nota è più alta: prova a scendere un po'."
-                                    false
+                                val good = abs(cents) <= TOLERANCE_CENTS
+                                message = when {
+                                    good -> "Bene! Continua: anche piccole oscillazioni sono normali."
+                                    cents < 0 -> "La nota è un po' bassa: prova a salire."
+                                    else -> "La nota è un po' alta: prova a scendere."
                                 }
+                                good
                             } else {
-                                holdStartedAt = 0L
+                                message = "Canta una vocale e mantieni il suono. Non serve essere perfetti."
                                 false
                             }
                         }
-                        if (completed) break
+                        if (holdStartedAt == 0L && frequency != null) holdStartedAt = now
+                        if (holdStartedAt > 0L) {
+                            recentPitchChecks.add(now to isInTune)
+                            while (recentPitchChecks.isNotEmpty() && now - recentPitchChecks.first().first > HOLD_WINDOW_MS) {
+                                recentPitchChecks.removeAt(0)
+                            }
+                            if (now - holdStartedAt >= HOLD_WINDOW_MS && recentPitchChecks.isNotEmpty()) {
+                                val goodRatio = recentPitchChecks.count { it.second }.toDouble() / recentPitchChecks.size.toDouble()
+                                if (goodRatio >= REQUIRED_IN_TUNE_RATIO) {
+                                    withContext(Dispatchers.Main) {
+                                        success = true
+                                        listening = false
+                                        message = "ECCELLENTE! La tua voce è rimasta vicina alla nota per la maggior parte della prova."
+                                    }
+                                    break
+                                } else {
+                                    withContext(Dispatchers.Main) {
+                                        message = "Ci sei quasi! Cerca di avvicinarti un po' di più alla nota."
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             } catch (_: SecurityException) {
@@ -321,7 +334,7 @@ private fun VoxTrainScreen() {
                     fontWeight = FontWeight.Bold
                 )
             }
-            Text("TOLLERANZA INIZIALE · ±$TOLERANCE_CENTS CENT", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+            Text("TOLLERANZA · ±$TOLERANCE_CENTS CENT · PROVA VOCALE FLESSIBILE", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
         }
     }
 }
