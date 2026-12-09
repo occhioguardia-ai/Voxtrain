@@ -61,7 +61,6 @@ private const val HOLD_WINDOW_MS = 3000L
 private const val REQUIRED_IN_TUNE_RATIO = 0.70
 private val bg = Color(0xFF10131B)
 private val panel = Color(0xFF1B2130)
-private val mint = Color(0xFFFF3545)
 private val muted = Color(0xFF9BA7BA)
 
 @Composable
@@ -281,7 +280,7 @@ private fun IntoniaScreen() {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
                     .paint(painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b), contentScale = ContentScale.Crop)
-                    .background(if (simpleMode) Color(0xB8123A55) else Color(0xB800030A))
+                    .background(if (simpleMode) Color(0xB8123A55) else Color(0xB82B080D))
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 val compact = maxHeight < 700.dp
