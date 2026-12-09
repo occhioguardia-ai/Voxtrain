@@ -831,7 +831,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit) {
                         colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))) { Text(if(busy) "RIPRODUZIONE..." else "♫ ASCOLTA LA NOTA") }
                     Button(onClick={sing()}, enabled=heard && !recording && !busy && !resultReady, modifier=Modifier.fillMaxWidth().height(48.dp),
                         colors=ButtonDefaults.buttonColors(containerColor=accent)) { Text("🎤 CANTA · 5 SECONDI") }
-                    if(resultReady) Button(onClick={nextTurn}, modifier=Modifier.fillMaxWidth().height(48.dp),
+                    if(resultReady) Button(onClick={nextTurn()}, modifier=Modifier.fillMaxWidth().height(48.dp),
                         colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))) {
                         Text(if(round==10 && player==playerCount-1) "CLASSIFICA FINALE" else "PROSSIMO GIOCATORE →")
                     }
