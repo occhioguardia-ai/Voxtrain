@@ -96,7 +96,14 @@ private fun IntoniaScreen() {
 
     val targetName = midiName(targetMidi)
     val targetHz = 440.0 * 2.0.pow((targetMidi - 69) / 12.0)
-    val inTune = detectedHz != null && abs(cents) <= TOLERANCE_CENTS
+    // La modalità semplice è più permissiva sull’intonazione, ma non confonde le ottave.
+    val toleranceCents = if (simpleMode) 100 else 35
+    val measuredMidi = targetMidi + cents / 100.0
+    val measuredPitchClass = ((measuredMidi.roundToInt() % 12) + 12) % 12
+    val sameNoteDifferentOctave = detectedHz != null && measuredPitchClass == targetMidi % 12 && abs(cents) >= 600
+    val octaveTooHigh = sameNoteDifferentOctave && cents > 0
+    val octaveTooLow = sameNoteDifferentOctave && cents < 0
+    val inTune = detectedHz != null && abs(cents) <= toleranceCents
 
     fun playTargetNote() {
         if (playingNote || listening) return
@@ -196,7 +203,7 @@ private fun IntoniaScreen() {
                                 detectedNote = frequencyToNote(frequency)
                                 val measuredMidi = 69.0 + 12.0 * ln(frequency / 440.0) / ln(2.0)
                                 cents = ((measuredMidi - targetMidi) * 100).roundToInt()
-                                val good = abs(cents) <= TOLERANCE_CENTS
+                                val good = abs(cents) <= toleranceCents
                                 message = when {
                                     good -> "Bene! Continua: anche piccole oscillazioni sono normali."
                                     cents < 0 -> "La nota è un po' bassa: prova a salire."
@@ -334,19 +341,21 @@ private fun IntoniaScreen() {
                                             success -> "OTTIMO! NOTA RAGGIUNTA"
                                             detectedHz == null && listening -> "TI STO ASCOLTANDO..."
                                             detectedHz == null -> "PRONTO PER INIZIARE"
-                                            abs(cents) <= 35 -> "BENE! SEI MOLTO VICINO"
-                                            abs(cents) <= TOLERANCE_CENTS -> "QUASI! ANCORA UN PICCOLO SFORZO"
+                                            octaveTooHigh -> "STESSA NOTA, MA TROPPO ALTA DI OTTAVA"
+                                            octaveTooLow -> "STESSA NOTA, MA TROPPO BASSA DI OTTAVA"
+                                            abs(cents) <= 45 -> "BENE! TONALITÀ CORRETTA"
+                                            abs(cents) <= toleranceCents -> "QUASI! ANCORA UN PICCOLO SFORZO"
                                             else -> "DA MIGLIORARE"
                                         },
                                         color = when {
-                                            success || (detectedHz != null && abs(cents) <= 35) -> Color(0xFF52F58A)
-                                            detectedHz != null && abs(cents) <= TOLERANCE_CENTS -> Color(0xFFFFC45C)
+                                            success || (detectedHz != null && abs(cents) <= 45) -> Color(0xFF52F58A)
+                                            detectedHz != null && abs(cents) <= toleranceCents -> Color(0xFFFFC45C)
                                             else -> Color(0xFFFF8585)
                                         },
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    if (detectedHz != null && !success && abs(cents) > 35) {
+                                    if (detectedHz != null && !success && !sameNoteDifferentOctave && abs(cents) > 45) {
                                         Text(
                                             if (cents < 0) "PROVA A SALIRE LEGGERMENTE" else "PROVA A SCENDERE LEGGERMENTE",
                                             color = Color.White.copy(alpha = .85f),
