@@ -12,7 +12,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,7 +45,7 @@ private val muted = Color(0xFF9BA7BA)
 @Composable
 private fun VoxTrainScreen() {
     val context = LocalContext.current
-    var targetMidi by remember { mutableIntStateOf(60) } // C4
+    var targetMidi by remember { mutableIntStateOf(60) }
     var detectedHz by remember { mutableStateOf<Double?>(null) }
     var detectedNote by remember { mutableStateOf("--") }
     var cents by remember { mutableIntStateOf(0) }
@@ -59,7 +61,7 @@ private fun VoxTrainScreen() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         permissionGranted = granted
-        if (granted) message = "Microfono pronto. Premi AVVIA."
+        if (granted) message = "Microfono pronto. Premi AVVIA ALLENAMENTO."
         else message = "Serve il permesso del microfono per ascoltare la voce."
     }
 
@@ -87,7 +89,10 @@ private fun VoxTrainScreen() {
             )
             try {
                 if (audio.state != AudioRecord.STATE_INITIALIZED) {
-                    launch(Dispatchers.Main) { message = "Microfono non disponibile." }
+                    launch(Dispatchers.Main) {
+                        listening = false
+                        message = "Microfono non disponibile."
+                    }
                     return@launch
                 }
                 val buffer = ShortArray(4096)
@@ -113,7 +118,10 @@ private fun VoxTrainScreen() {
                     }
                 }
             } catch (_: SecurityException) {
-                launch(Dispatchers.Main) { message = "Permesso microfono non disponibile." }
+                launch(Dispatchers.Main) {
+                    listening = false
+                    message = "Permesso microfono non disponibile."
+                }
             } finally {
                 try { audio.stop() } catch (_: Exception) {}
                 audio.release()
@@ -133,7 +141,11 @@ private fun VoxTrainScreen() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         Column(
-            modifier = Modifier.fillMaxSize().background(bg).padding(22.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .background(bg)
+                .verticalScroll(rememberScrollState())
+                .padding(22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -196,7 +208,6 @@ private fun frequencyToNote(hz: Double): String {
     return midiName(midi)
 }
 
-/** Lightweight autocorrelation pitch estimator. Suitable for the first prototype, not yet studio-grade. */
 private fun estimatePitch(input: DoubleArray, sampleRate: Int): Double? {
     if (input.size < 1024) return null
     val x = input.copyOf()
