@@ -435,29 +435,7 @@ private fun IntoniaScreen() {
                             ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                        listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
-                            val selected = simpleMode == isSimple
-                            OutlinedButton(
-                                onClick = {
-                                    if (!listening && !playingNote) {
-                                        simpleMode = isSimple
-                                        detectedHz = null
-                                        detectedNote = "--"
-                                        cents = 0
-                                        targetHeard = false
-                                        success = false
-                                        holdStartedAt = 0L
-                                        message = if (isSimple) "Modalità semplice: canta la nota senza preoccuparti dell’ottava." else "Modalità professionale: precisione di nota e ottava."
-                                    }
-                                },
-                                enabled = !listening && !playingNote,
-                                modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, if (selected) modeAccent else Color.White.copy(alpha = .4f))
-                            ) { Text(label, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
-                        }
-                    }
+                    
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("INTONIA", fontSize = if (compact) 22.sp else 26.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
                         Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
@@ -637,7 +615,7 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                 .padding(vertical = 10.dp),
             contentScale = ContentScale.Fit
         )
-        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp).height(54.dp),
+        Text("by M. de Riggi", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 146.dp), color = Color(0xFFFFE3A3), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)\n        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp).height(54.dp),
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
             shape = RoundedCornerShape(15.dp),
             border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))) {
