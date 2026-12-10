@@ -1157,15 +1157,17 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                             Button(
                                 onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,
-                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp).shadow(8.dp,RoundedCornerShape(14.dp)).border(1.dp,glow,RoundedCornerShape(14.dp)),
+                                modifier=Modifier.weight(1f).height(if(compact)44.dp else 52.dp).shadow(13.dp,RoundedCornerShape(16.dp)).border(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.9f),glow,accent)),RoundedCornerShape(16.dp)),
                                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=accent.copy(alpha=.78f))
+                                colors=ButtonDefaults.buttonColors(containerColor=accent.copy(alpha=.92f)),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=10.dp,pressedElevation=1.dp)
                             ){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
                             Button(
                                 onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,
-                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp),
+                                modifier=Modifier.weight(1f).height(if(compact)44.dp else 52.dp).shadow(13.dp,RoundedCornerShape(16.dp)).border(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.95f),glow,accent)),RoundedCornerShape(16.dp)),
                                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=accent)
+                                colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=12.dp,pressedElevation=1.dp)
                             ){Text(if(recording)"CANTA..." else "🎤 RIPETI",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
                         }
                         if(resultReady) {
