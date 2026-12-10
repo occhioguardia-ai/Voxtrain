@@ -1253,13 +1253,13 @@ private fun VoxTrainWelcomeScreen(
             Card(
                 modifier = Modifier.fillMaxWidth().weight(if(compact) 1.0f else 1.15f),
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF061A31)),
+                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, blue.copy(alpha=.9f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
                 Box(
                     Modifier.fillMaxSize()
-                        .background(Brush.radialGradient(listOf(Color(0xFF0756A0), Color(0xFF071A31), Color(0xFF030A16))))
+                        .background(Brush.radialGradient(listOf(Color(0xFF0756A0).copy(alpha=.34f), Color(0xFF071A31).copy(alpha=.22f), Color.Transparent)))
                         .padding(if(compact) 10.dp else 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1393,13 +1393,13 @@ private fun HomeNeonTile(
     Card(
         modifier=modifier.fillMaxWidth().shadow(9.dp,RoundedCornerShape(20.dp)).clickable(onClick=onClick),
         shape=RoundedCornerShape(20.dp),
-        colors=CardDefaults.cardColors(containerColor=Color(0xFF07172B)),
+        colors=CardDefaults.cardColors(containerColor=Color.Transparent),
         border=androidx.compose.foundation.BorderStroke(if(compact)1.5.dp else 2.dp,accent),
         elevation=CardDefaults.cardElevation(defaultElevation=7.dp)
     ) {
         Row(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(accent.copy(alpha=.30f),Color(0xFF08172B),accent.copy(alpha=.13f)))
+                Brush.horizontalGradient(listOf(accent.copy(alpha=.25f),Color(0xFF08172B).copy(alpha=.38f),accent.copy(alpha=.16f)))
             ).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
             verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)
@@ -1426,7 +1426,7 @@ private fun HomeUtilityTile(
     Card(
         modifier=modifier.fillMaxHeight().shadow(6.dp,RoundedCornerShape(15.dp)).clickable(onClick=onClick),
         shape=RoundedCornerShape(15.dp),
-        colors=CardDefaults.cardColors(containerColor=Color(0xFF07182C)),
+        colors=CardDefaults.cardColors(containerColor=Color.Transparent),
         border=androidx.compose.foundation.BorderStroke(1.5.dp,accent),
         elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
     ) {
