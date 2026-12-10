@@ -999,8 +999,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                     border=androidx.compose.foundation.BorderStroke(1.5.dp,glow)
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(if(compact)8.dp else 12.dp),
-                        verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 7.dp)
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if(compact)8.dp else 12.dp),
+                        verticalArrangement=Arrangement.spacedBy(if(compact)7.dp else 9.dp)
                     ) {
                         Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)13.sp else 15.sp)
                         Text("Completa le sequenze per sbloccare i livelli successivi.",color=Color.White,fontSize=if(compact)10.sp else 12.sp,maxLines=2)
@@ -1008,14 +1008,14 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                             Button(
                                 onClick={wifiMode=false},
                                 modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(6.dp,RoundedCornerShape(12.dp)),
-                                colors=ButtonDefaults.buttonColors(containerColor=if(!wifiMode)accent else Color(0xFF263449)),
+                                colors=ButtonDefaults.buttonColors(containerColor=if(!wifiMode)accent else Color(0xFF263449),contentColor=Color.White),
                                 elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
                                 shape=RoundedCornerShape(12.dp)
                             ){Text("📱 SUL TELEFONO",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                             Button(
                                 onClick={wifiMode=true},
                                 modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(6.dp,RoundedCornerShape(12.dp)),
-                                colors=ButtonDefaults.buttonColors(containerColor=if(wifiMode)accent else Color(0xFF263449)),
+                                colors=ButtonDefaults.buttonColors(containerColor=if(wifiMode)accent else Color(0xFF263449),contentColor=Color.White),
                                 elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
                                 shape=RoundedCornerShape(12.dp)
                             ){Text("📶 WI-FI · 4 DISPOSITIVI",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
@@ -1031,13 +1031,13 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                         wifiStatus=if(wifiHostIp.isNotBlank()) "Stanza attiva · IP $wifiHostIp · porta 47620" else "Connetti il telefono alla rete Wi-Fi e riprova."
                                     },
                                     modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(7.dp,RoundedCornerShape(12.dp)),
-                                    colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                    colors=ButtonDefaults.buttonColors(containerColor=accent,contentColor=Color.White),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
                                     shape=RoundedCornerShape(12.dp)
                                 ){Text("CREA STANZA",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                                 OutlinedTextField(
                                     value=wifiIp,onValueChange={wifiIp=it},
-                                    modifier=Modifier.weight(1.2f).height(if(compact)52.dp else 58.dp),
+                                    modifier=Modifier.weight(1.2f).height(if(compact)62.dp else 66.dp),
                                     singleLine=true,label={Text("IP host",fontSize=9.sp)},
                                     textStyle=androidx.compose.ui.text.TextStyle(fontSize=12.sp)
                                 )
@@ -1049,7 +1049,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                         }
                                     },
                                     modifier=Modifier.height(if(compact)34.dp else 38.dp).shadow(7.dp,RoundedCornerShape(12.dp)),
-                                    colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                    colors=ButtonDefaults.buttonColors(containerColor=accent,contentColor=Color.White),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
                                     shape=RoundedCornerShape(12.dp),
                                     contentPadding=PaddingValues(horizontal=8.dp)
@@ -1066,7 +1066,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                     onClick={playerCount=n},
                                     modifier=Modifier.weight(1f).height(if(compact)36.dp else 42.dp),
                                     contentPadding=PaddingValues(0.dp),
-                                    colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449)),
+                                    colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449),contentColor=Color.White),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp, pressedElevation=2.dp)
                                 ) { Text(n.toString(),fontWeight=FontWeight.Black) }
                             }
@@ -1077,11 +1077,10 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                 onValueChange={v->names=names.toMutableList().also{it[i]=v}},
                                 label={Text("Giocatore "+(i+1),fontSize=10.sp)},
                                 singleLine=true,
-                                modifier=Modifier.fillMaxWidth().height(if(compact)50.dp else 56.dp),
-                                textStyle=androidx.compose.ui.text.TextStyle(fontSize=if(compact)12.sp else 14.sp)
+                                modifier=Modifier.fillMaxWidth().height(if(compact)62.dp else 66.dp),
+                                textStyle=androidx.compose.ui.text.TextStyle(fontSize=if(compact)14.sp else 15.sp)
                             )
                         }
-                        Spacer(Modifier.weight(1f))
                         Button(
                             onClick={
                                 scores=listOf(0,0,0,0);levels=listOf(1,1,1,1);round=1;player=0;level=1;sequence=makeSequence(1)
@@ -1089,7 +1088,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                 message="Inizia ${names[0]}: ascolta la prima nota."
                             },
                             modifier=Modifier.fillMaxWidth().height(if(compact)44.dp else 50.dp).shadow(10.dp,RoundedCornerShape(16.dp)).border(1.5.dp,glow,RoundedCornerShape(16.dp)),
-                            colors=ButtonDefaults.buttonColors(containerColor=accent),
+                            colors=ButtonDefaults.buttonColors(containerColor=accent,contentColor=Color.White),
                             elevation=ButtonDefaults.buttonElevation(defaultElevation=10.dp,pressedElevation=2.dp),
                             shape=RoundedCornerShape(16.dp)
                         ){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
