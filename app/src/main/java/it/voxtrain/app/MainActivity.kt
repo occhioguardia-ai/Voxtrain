@@ -1233,9 +1233,9 @@ private fun VoxTrainWelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if(compact) 7.dp else 10.dp)
         ) {
-            // Hero / identity
+            // Hero / identity: contenuto compatto e centrato per evitare il taglio del titolo sui telefoni.
             Card(
-                modifier = Modifier.fillMaxWidth().weight(if(compact) 1.0f else 1.15f),
+                modifier = Modifier.fillMaxWidth().weight(if(compact) 1.12f else 1.28f),
                 shape = RoundedCornerShape(26.dp),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF061A35)),
                 border = androidx.compose.foundation.BorderStroke(2.dp, Brush.verticalGradient(listOf(Color(0xFF9DEBFF), blue, Color(0xFF064B9B)))),
@@ -1244,15 +1244,18 @@ private fun VoxTrainWelcomeScreen(
                 Box(
                     Modifier.fillMaxSize()
                         .background(Brush.verticalGradient(listOf(Color(0xFF0B4E91), Color(0xFF061A35), Color(0xFF020916))))
-                        .padding(if(compact) 10.dp else 14.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)24.sp else 31.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
-                        Text("🎙️", fontSize=if(compact)42.sp else 56.sp)
-                        Text("INTONIA", color=Color.White, fontSize=if(compact)34.sp else 42.sp, fontWeight=FontWeight.Black, letterSpacing=3.sp)
-                        Text("ALLENATORE VOCALE · CORALE FRATRES", color=Color(0xFFDCEBFF), fontSize=if(compact)9.sp else 11.sp, fontWeight=FontWeight.SemiBold, letterSpacing=1.1.sp, textAlign=TextAlign.Center)
-                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)20.sp else 26.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)20.sp else 25.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp, maxLines=1)
+                        Text("🎙️", fontSize=if(compact)36.sp else 44.sp, lineHeight=if(compact)38.sp else 46.sp)
+                        Text("INTONIA", color=Color.White, fontSize=if(compact)30.sp else 36.sp, lineHeight=if(compact)34.sp else 40.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp, maxLines=1)
+                        Text("ALLENATORE VOCALE · CORALE FRATRES", color=Color(0xFFDCEBFF), fontSize=if(compact)8.sp else 9.sp, lineHeight=if(compact)10.sp else 11.sp, fontWeight=FontWeight.SemiBold, letterSpacing=.7.sp, textAlign=TextAlign.Center, maxLines=1)
                     }
                 }
             }
