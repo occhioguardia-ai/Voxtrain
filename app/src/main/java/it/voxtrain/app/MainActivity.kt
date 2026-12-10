@@ -334,6 +334,14 @@ private fun IntoniaScreen() {
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 2.dp).navigationBarsPadding()
             ) {
+                // Texture dedicata anche alla schermata di allenamento vocale.
+                Image(
+                    painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.11f
+                )
                 val compact = maxHeight < 900.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
