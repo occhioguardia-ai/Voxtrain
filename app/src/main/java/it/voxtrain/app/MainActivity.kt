@@ -334,6 +334,14 @@ private fun IntoniaScreen() {
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 2.dp).navigationBarsPadding()
             ) {
+                        // Skin grafico originale caricato dalla repository; i controlli restano nativi e interattivi.
+                        Image(
+                            painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.24f
+                        )
                         val compact = maxHeight < 900.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
@@ -1378,7 +1386,7 @@ private fun HomeNeonTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier=modifier.fillMaxWidth().shadow(13.dp,RoundedCornerShape(23.dp)).clickable(onClick=onClick),
+        modifier=modifier.fillMaxWidth().shadow(18.dp,RoundedCornerShape(23.dp)).clickable(onClick=onClick),
         shape=RoundedCornerShape(23.dp),
         colors=CardDefaults.cardColors(containerColor=Color(0xFF07152A)),
         border=androidx.compose.foundation.BorderStroke(if(compact)2.dp else 2.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha=.95f),accent,accent.copy(alpha=.35f)))),
@@ -1386,8 +1394,8 @@ private fun HomeNeonTile(
     ) {
         Row(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(accent.copy(alpha=.96f),accent.copy(alpha=.78f),Color(0xFF07152A),Color(0xFF020711)))
-            ).border(1.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.8f),accent.copy(alpha=.7f),Color.Transparent)),RoundedCornerShape(22.dp)).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha=.10f),accent.copy(alpha=.98f),accent.copy(alpha=.76f),Color(0xFF07152A),Color(0xFF020711)))
+            ).border(1.2.dp,Brush.verticalGradient(listOf(Color.White,Color.White.copy(alpha=.58f),accent.copy(alpha=.72f),Color.Transparent)),RoundedCornerShape(22.dp)).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
             verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)
         ) {
