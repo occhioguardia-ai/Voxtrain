@@ -963,7 +963,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF071321), Color(0xFF030812), Color(0xFF101A2B))))
+            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF071C38), Color(0xFF020711), Color(0xFF071A32)) else listOf(Color(0xFF350713), Color(0xFF09030A), Color(0xFF26050D))))
             .statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
@@ -1099,6 +1099,22 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                         verticalArrangement=Arrangement.spacedBy(if(compact)3.dp else 5.dp)
                     ) {
                         Text("TURNO $round / 10  ·  LIVELLO $level",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)11.sp else 13.sp)
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                            (0 until playerCount).forEach { index ->
+                                val active = index == player
+                                Card(
+                                    Modifier.weight(1f),
+                                    colors=CardDefaults.cardColors(containerColor=if(active) accent.copy(alpha=.28f) else Color(0xFF142238)),
+                                    shape=RoundedCornerShape(11.dp),
+                                    border=androidx.compose.foundation.BorderStroke(if(active) 2.dp else 1.dp, if(active) glow else Color.White.copy(alpha=.22f))
+                                ) {
+                                    Column(Modifier.fillMaxWidth().padding(vertical=5.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                                        Text("G${index+1}",color=Color.White,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp)
+                                        Text(if(active) "ORA" else names[index].take(7),color=if(active) glow else Color.White.copy(alpha=.8f),fontSize=8.sp,maxLines=1)
+                                    }
+                                }
+                            }
+                        }
                         Text(names[player],color=Color.White,fontSize=if(compact)17.sp else 21.sp,fontWeight=FontWeight.Black,maxLines=1)
                         Text(levelNames[level-1],color=Color.White,fontSize=if(compact)11.sp else 13.sp,fontWeight=FontWeight.Bold)
                         Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)if(compact)17.sp else 21.sp else if(compact)23.sp else 29.sp,fontWeight=FontWeight.Black,maxLines=1)
