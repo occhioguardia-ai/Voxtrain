@@ -217,6 +217,17 @@ private fun IntoniaScreen() {
                 audio.startRecording()
                 while (isActive) {
                     val count = audio.read(buffer, 0, buffer.size)
+                    if (count < 0) {
+                        withContext(Dispatchers.Main) {
+                            listening = false
+                            message = "Lettura del microfono interrotta. Premi ASCOLTA LA NOTA e riprova."
+                        }
+                        break
+                    }
+                    if (count == 0) {
+                        delay(10)
+                        continue
+                    }
                     if (count > 0) {
                         val samples = DoubleArray(count / 2) { buffer[it * 2].toDouble() / 32768.0 }
                         val frequency = estimatePitch(samples, sampleRate / 2)
@@ -745,6 +756,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                 var recorder: AudioRecord?=null
                 val pitches=MutableList(sequenceCopy.size) { mutableListOf<Double>() }
                 var lastTunerUpdate = 0L
+                var audioError: String? = null
                 try {
                     recorder=AudioRecord(MediaRecorder.AudioSource.MIC,rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize*2)
                     if(recorder.state==AudioRecord.STATE_INITIALIZED) {
@@ -755,7 +767,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         while(SystemClock.elapsedRealtime()-start<totalMs && kotlinx.coroutines.currentCoroutineContext().isActive) {
                             val elapsed=SystemClock.elapsedRealtime()-start
                             val n=recorder.read(buffer,0,buffer.size)
-                            if(n<0) break
+                            if(n<0) { audioError="Il microfono ha interrotto la registrazione. Riprova."; break }
+                            if(n==0) { delay(10); continue }
                             if(n>0) {
                                 val usable=n/2
                                 val hz=estimatePitch(DoubleArray(usable){buffer[it*2].toDouble()/32768.0},rate/2)
@@ -776,10 +789,21 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 }
                             }
                         }
+                    } else {
+                        audioError="Microfono non inizializzato. Controlla il permesso e riprova."
                     }
                 } catch (_: Exception) {
+                    audioError="Errore durante l'ascolto del microfono. Riprova."
                 } finally {
                     try { recorder?.stop() } catch (_: Exception) {}; recorder?.release()
+                }
+                if(audioError!=null) {
+                    withContext(Dispatchers.Main) {
+                        recording=false
+                        heard=true
+                        message=audioError ?: "Errore microfono."
+                    }
+                    return@launch
                 }
                 val results=sequenceCopy.mapIndexed { i,target ->
                     val values=pitches[i]
