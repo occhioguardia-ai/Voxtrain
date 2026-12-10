@@ -88,6 +88,7 @@ private fun IntoniaScreen() {
     var showWelcome by remember { mutableStateOf(true) }
     var showChallenge by remember { mutableStateOf(false) }
     var simpleMode by remember { mutableStateOf(true) }
+    var challengeWifi by remember { mutableStateOf(false) }
     val context = LocalContext.current
     var targetMidi by remember { mutableIntStateOf(60) }
     var detectedHz by remember { mutableStateOf<Double?>(null) }
@@ -318,9 +319,14 @@ private fun IntoniaScreen() {
         onBackground = Color.White, onSurface = Color.White
     )) {
         if (showWelcome) {
-            VoxTrainWelcomeScreen(onStart = { showWelcome = false })
+            VoxTrainWelcomeScreen(
+                onSimple = { simpleMode = true; showWelcome = false },
+                onProfessional = { simpleMode = false; showWelcome = false },
+                onChallenge = { challengeWifi = false; showWelcome = false; showChallenge = true },
+                onWifi = { challengeWifi = true; showWelcome = false; showChallenge = true }
+            )
         } else if (showChallenge) {
-            IntoniaChallengeScreen(onBack = { showChallenge = false }, simpleMode = simpleMode)
+            IntoniaChallengeScreen(onBack = { showChallenge = false }, simpleMode = simpleMode, startWifi = challengeWifi)
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
@@ -658,7 +664,7 @@ private fun IntoniaScreen() {
 }
 
 @Composable
-private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
+private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, startWifi: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var playerCount by remember { mutableIntStateOf(1) }
@@ -684,7 +690,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val accent = if (simpleMode) Color(0xFF168BFF) else Color(0xFFFF3048)
     val glow = if (simpleMode) Color(0xFF43B8FF) else Color(0xFFFF5264)
-    var wifiMode by remember { mutableStateOf(false) }
+    var wifiMode by remember { mutableStateOf(startWifi) }
     var wifiIp by remember { mutableStateOf("") }
     var wifiStatus by remember { mutableStateOf("Gioca sulla stessa rete Wi-Fi") }
     var wifiPlayers by remember { mutableStateOf(listOf<String>()) }
@@ -1184,85 +1190,215 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
 }
 
 @Composable
-private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
+private fun VoxTrainWelcomeScreen(
+    onSimple: () -> Unit,
+    onProfessional: () -> Unit,
+    onChallenge: () -> Unit,
+    onWifi: () -> Unit
+) {
     var showInfo by remember { mutableStateOf(false) }
+    var showGuide by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    val blue = Color(0xFF079BFF)
+    val red = Color(0xFFFF174C)
+    val gold = Color(0xFFFFB51B)
+    val cyan = Color(0xFF00DCCB)
+
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Color(0xFF03050B))
+            .background(Brush.verticalGradient(listOf(Color(0xFF020916), Color(0xFF06162B), Color(0xFF020711))))
+            .statusBarsPadding().navigationBarsPadding()
     ) {
-        val artwork = painterResource(id = R.drawable.principale)
-        // Estende la stessa grafica su tutto il display: il livello di sfondo
-        // viene ritagliato e sfocato, mentre l'immagine principale resta integra.
-        Image(
-            painter = artwork,
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize().blur(18.dp),
-            contentScale = ContentScale.Crop,
-            alpha = 0.92f
-        )
-        Box(Modifier.fillMaxSize().background(Color(0x44000510)))
-        Image(
-            painter = artwork,
-            contentDescription = "INTONIA - Allenatore vocale della Corale FRATRES",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxSize()
-                .padding(vertical = 10.dp),
-            contentScale = ContentScale.Fit
-        )
-        Text("by M. de Riggi", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 146.dp), color = Color(0xFFFFE3A3), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        Image(
-            painter = painterResource(id = R.drawable.fratres_logo_small),
-            contentDescription = "Corale FRATRES",
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 22.dp).size(58.dp),
-            contentScale = ContentScale.Fit
-        )
-        Row(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 76.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        val compact = maxHeight < 760.dp
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = if(compact) 5.dp else 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if(compact) 7.dp else 10.dp)
         ) {
-            OutlinedButton(
-                onClick = { showInfo = true },
-                modifier = Modifier.weight(1f).height(58.dp).shadow(5.dp,RoundedCornerShape(15.dp)),
-                shape = RoundedCornerShape(15.dp),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFD27A)),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-             ) { Text("ⓘ  INFO", fontWeight = FontWeight.Black, fontSize = 18.sp, maxLines = 1) }
-            Button(
-                onClick = onStart,
-                modifier = Modifier.weight(1.5f).height(54.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
-                shape = RoundedCornerShape(15.dp),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))
+            // Hero / identity
+            Card(
+                modifier = Modifier.fillMaxWidth().weight(if(compact) 1.0f else 1.15f),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF061A31)),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, blue.copy(alpha=.9f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
-                Text("▶  VAI AL GIOCO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
-            }
-        }
-        if (showInfo) {
-            AlertDialog(
-                onDismissRequest = { showInfo = false },
-                containerColor = Color(0xFF101A2B),
-                title = { Text("COME SI GIOCA", color = Color.White, fontWeight = FontWeight.Black) },
-                text = {
-                    Column(
-                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text("INTONIA è un allenatore vocale: ascolta una nota o una breve sequenza e prova a ripeterla con la tua voce.", color = Color.White)
-                        Text("1. Scegli la modalità semplice o professionale.", color = Color.White)
-                        Text("2. Ascolta attentamente la nota di riferimento.", color = Color.White)
-                        Text("3. Canta la nota: il tuner mostra se sei basso, alto o vicino al centro.", color = Color.White)
-                        Text("4. Hai 7 secondi per trovare ogni nota. Nelle sequenze, passa alla nota successiva quando cambia l'obiettivo.", color = Color.White)
-                        Text("5. Completa le prove per guadagnare punti e sbloccare i livelli. Puoi giocare da solo o a turni sullo stesso telefono.", color = Color.White)
-                        Text("Suggerimento: canta una vocale tenuta, ad esempio “AAAA”, in un ambiente tranquillo e tieni il telefono a una distanza costante.", color = Color(0xFFFFD27A), fontWeight = FontWeight.SemiBold)
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showInfo = false }) {
-                        Text("HO CAPITO", color = Color(0xFFFFD27A), fontWeight = FontWeight.Bold)
+                Box(
+                    Modifier.fillMaxSize()
+                        .background(Brush.radialGradient(listOf(Color(0xFF0756A0), Color(0xFF071A31), Color(0xFF030A16))))
+                        .padding(if(compact) 10.dp else 14.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)24.sp else 31.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
+                        Text("🎙️", fontSize=if(compact)42.sp else 56.sp)
+                        Text("INTONIA", color=Color.White, fontSize=if(compact)34.sp else 42.sp, fontWeight=FontWeight.Black, letterSpacing=3.sp)
+                        Text("ALLENATORE VOCALE · CORALE FRATRES", color=Color(0xFFDCEBFF), fontSize=if(compact)9.sp else 11.sp, fontWeight=FontWeight.SemiBold, letterSpacing=1.1.sp, textAlign=TextAlign.Center)
+                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)20.sp else 26.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
                     }
                 }
+            }
+
+            HomeNeonTile(
+                title="SEMPLICE",
+                subtitle="Allenamento libero, note e intonazione",
+                symbol="♫",
+                accent=blue,
+                compact=compact,
+                modifier=Modifier.weight(.72f),
+                onClick=onSimple
             )
+            HomeNeonTile(
+                title="PROFESSIONALE",
+                subtitle="Precisione di nota, ottava e semitono",
+                symbol="▥",
+                accent=red,
+                compact=compact,
+                modifier=Modifier.weight(.72f),
+                onClick=onProfessional
+            )
+            HomeNeonTile(
+                title="GIOCA LA SFIDA",
+                subtitle="1–4 giocatori · livelli e classifica",
+                symbol="🏆",
+                accent=gold,
+                compact=compact,
+                modifier=Modifier.weight(.72f),
+                onClick=onChallenge
+            )
+            HomeNeonTile(
+                title="MULTIPLAYER Wi-Fi",
+                subtitle="Gioca con 2, 3 o 4 dispositivi sulla stessa rete",
+                symbol="⌁",
+                accent=cyan,
+                compact=compact,
+                modifier=Modifier.weight(.72f),
+                onClick=onWifi
+            )
+
+            Row(
+                Modifier.fillMaxWidth().weight(if(compact) .58f else .62f),
+                horizontalArrangement=Arrangement.spacedBy(8.dp)
+            ) {
+                HomeUtilityTile("ⓘ", "INFO", blue, Modifier.weight(1f), compact) { showInfo=true }
+                HomeUtilityTile("▤", "GUIDA RAPIDA", Color(0xFF00C9FF), Modifier.weight(1f), compact) { showGuide=true }
+                HomeUtilityTile("⚙", "IMPOSTAZIONI", Color(0xFF8DA8C8), Modifier.weight(1f), compact) { showSettings=true }
+            }
+            Text("by M. de Riggi", color=Color(0xFFD9E7F8), fontSize=if(compact)11.sp else 13.sp, fontWeight=FontWeight.SemiBold, letterSpacing=1.sp)
+        }
+
+        if(showInfo) {
+            AlertDialog(
+                onDismissRequest={showInfo=false},
+                containerColor=Color(0xFF07182C),
+                title={Text("INFO – COME FUNZIONA",color=Color.White,fontWeight=FontWeight.Black)},
+                text={
+                    Column(
+                        Modifier.heightIn(max=maxHeight*.68f).verticalScroll(rememberScrollState()),
+                        verticalArrangement=Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("COS’È INTONIA",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)
+                        Text("È un allenatore vocale che ti aiuta a migliorare l’intonazione, riconoscere e cantare le note, con esercizi, giochi e sfide singole o in gruppo.",color=Color.White)
+                        Text("MODALITÀ DISPONIBILI",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)
+                        Text("• Semplice: esercizi guidati, ascolta e canta la nota.\n• Professionale: controllo preciso di nota, ottava e semitono.\n• Gioca la Sfida: metti alla prova il tuo orecchio musicale.\n• Multiplayer Wi-Fi: sfida fino a 4 giocatori sulla stessa rete.",color=Color.White)
+                        Text("COME FUNZIONA IL GIOCO",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)
+                        Text("1. Ascolta la nota proposta.\n2. Cantala nel tempo disponibile (5–8 secondi).\n3. Il tuner mostra in tempo reale se sei Basso, Giusto o Alto.\n4. Se la nota è corretta, passi automaticamente alla successiva.",color=Color.White)
+                        Text("IL TUNER",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)
+                        Text("La lancetta si sposta in base alla frequenza della voce: punta al centro verde per intonare correttamente.",color=Color.White)
+                    }
+                },
+                confirmButton={TextButton(onClick={showInfo=false}){Text("CHIUDI",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)}}
+            )
+        }
+        if(showGuide) {
+            AlertDialog(
+                onDismissRequest={showGuide=false},
+                containerColor=Color(0xFF07182C),
+                title={Text("GUIDA RAPIDA",color=Color.White,fontWeight=FontWeight.Black)},
+                text={
+                    Column(Modifier.heightIn(max=maxHeight*.68f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text("1 · Scegli SEMPLICE o PROFESSIONALE.",color=Color.White)
+                        Text("2 · Premi ASCOLTA LA NOTA e memorizza il suono.",color=Color.White)
+                        Text("3 · Canta una vocale mantenuta vicino al microfono.",color=Color.White)
+                        Text("4 · Segui il tuner: BASSO significa salire, ALTO significa scendere, GIUSTO significa nota centrata.",color=Color.White)
+                        Text("5 · Nella sfida, ascolta la sequenza e ripeti le note in ordine. La nota corretta viene confermata e il gioco avanza.",color=Color.White)
+                        Text("6 · Per il multiplayer, tutti i telefoni devono essere collegati alla stessa rete Wi-Fi.",color=Color.White)
+                    }
+                },
+                confirmButton={TextButton(onClick={showGuide=false}){Text("HO CAPITO",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)}}
+            )
+        }
+        if(showSettings) {
+            AlertDialog(
+                onDismissRequest={showSettings=false},
+                containerColor=Color(0xFF07182C),
+                title={Text("IMPOSTAZIONI AUDIO",color=Color.White,fontWeight=FontWeight.Black)},
+                text={
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Text("Per il riconoscimento vocale, consenti a INTONIA l’accesso al microfono quando richiesto.",color=Color.White)
+                        Text("Suggerimento: usa un ambiente tranquillo e tieni il telefono a circa 20–40 cm dalla bocca.",color=Color(0xFF9FEAFF))
+                        Text("La modalità multiplayer richiede che i dispositivi siano sulla stessa rete Wi-Fi.",color=Color.White)
+                    }
+                },
+                confirmButton={TextButton(onClick={showSettings=false}){Text("CHIUDI",color=Color(0xFF55D8FF),fontWeight=FontWeight.Black)}}
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeNeonTile(
+    title: String,
+    subtitle: String,
+    symbol: String,
+    accent: Color,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier=modifier.fillMaxWidth().shadow(9.dp,RoundedCornerShape(20.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(20.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF07172B)),
+        border=androidx.compose.foundation.BorderStroke(if(compact)1.5.dp else 2.dp,accent),
+        elevation=CardDefaults.cardElevation(defaultElevation=7.dp)
+    ) {
+        Row(
+            Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(listOf(accent.copy(alpha=.30f),Color(0xFF08172B),accent.copy(alpha=.13f)))
+            ).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
+            verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)
+        ) {
+            Text(symbol,color=Color.White,fontSize=if(compact)27.sp else 33.sp,fontWeight=FontWeight.Black)
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.Center) {
+                Text(title,color=Color.White,fontSize=if(compact)15.sp else 18.sp,fontWeight=FontWeight.Black,maxLines=1)
+                Text(subtitle,color=Color(0xFFE0EDFF),fontSize=if(compact)9.sp else 11.sp,maxLines=2,lineHeight=if(compact)11.sp else 13.sp)
+            }
+            Text("›",color=accent,fontSize=if(compact)25.sp else 30.sp,fontWeight=FontWeight.Black)
+        }
+    }
+}
+
+@Composable
+private fun HomeUtilityTile(
+    symbol: String,
+    label: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    compact: Boolean,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier=modifier.fillMaxHeight().shadow(6.dp,RoundedCornerShape(15.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(15.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF07182C)),
+        border=androidx.compose.foundation.BorderStroke(1.5.dp,accent),
+        elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+    ) {
+        Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            Text(symbol,color=accent,fontSize=if(compact)22.sp else 27.sp,fontWeight=FontWeight.Black)
+            Text(label,color=Color.White,fontSize=if(compact)8.sp else 9.sp,fontWeight=FontWeight.Black,maxLines=1,textAlign=TextAlign.Center)
         }
     }
 }
