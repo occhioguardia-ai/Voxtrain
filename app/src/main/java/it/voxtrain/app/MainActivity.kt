@@ -678,6 +678,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var wifiPlayers by remember { mutableStateOf(listOf<String>()) }
     var wifiHostIp by remember { mutableStateOf("") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
+    DisposableEffect(Unit) { onDispose { LanLobby.close() } }
     val levelNames = listOf("Nota singola", "Due note consecutive", "Tre note consecutive", "Piccola melodia", "Melodia con salti", "Melodia avanzata")
     val count = when(level) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
     val noteNames = sequence.joinToString("  →  ") { midiName(it) }
@@ -940,8 +941,10 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 started=true;resultReady=false;heard=false;noteResults=listOf();liveHz=null;liveCents=0;activeNoteIndex=0
                                 message="Inizia ${names[0]}: ascolta la prima nota."
                             },
-                            modifier=Modifier.fillMaxWidth().height(if(compact)44.dp else 50.dp),
-                            colors=ButtonDefaults.buttonColors(containerColor=accent)
+                            modifier=Modifier.fillMaxWidth().height(if(compact)44.dp else 50.dp).shadow(10.dp,RoundedCornerShape(16.dp)).border(1.5.dp,glow,RoundedCornerShape(16.dp)),
+                            colors=ButtonDefaults.buttonColors(containerColor=accent),
+                            elevation=ButtonDefaults.buttonElevation(defaultElevation=10.dp,pressedElevation=2.dp),
+                            shape=RoundedCornerShape(16.dp)
                         ){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
                     }
                 }
