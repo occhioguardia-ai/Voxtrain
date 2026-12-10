@@ -1,6 +1,7 @@
 package it.voxtrain.app
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -68,7 +69,13 @@ private fun IntoniaScreen() {
     var showWelcome by remember { mutableStateOf(true) }
     var simpleMode by remember { mutableStateOf(true) }
     val context = LocalContext.current
-    var targetMidi by remember { mutableIntStateOf(60) }
+    val progressPrefs = remember { context.getSharedPreferences("intonia_progress", Context.MODE_PRIVATE) }
+    var targetMidi by remember { mutableIntStateOf(progressPrefs.getInt("target_midi", 60).coerceIn(36, 83)) }
+    var simpleCompleted by remember { mutableIntStateOf(progressPrefs.getInt("simple_completed", 0)) }
+    var professionalCompleted by remember { mutableIntStateOf(progressPrefs.getInt("professional_completed", 0)) }
+    var simpleAttempts by remember { mutableIntStateOf(progressPrefs.getInt("simple_attempts", 0)) }
+    var professionalAttempts by remember { mutableIntStateOf(progressPrefs.getInt("professional_attempts", 0)) }
+    var smoothedCents by remember { mutableFloatStateOf(0f) }
     var detectedHz by remember { mutableStateOf<Double?>(null) }
     var detectedNote by remember { mutableStateOf("--") }
     var cents by remember { mutableIntStateOf(0) }
@@ -99,6 +106,8 @@ private fun IntoniaScreen() {
     val accentStrong = if (simpleMode) Color(0xFF087FB8) else Color(0xFFE71932)
     val accentSoft = if (simpleMode) Color(0xFFB7E9FF) else Color(0xFFFFB7BE)
     val activeToleranceCents = if (simpleMode) 100 else TOLERANCE_CENTS
+    val currentCompleted = if (simpleMode) simpleCompleted else professionalCompleted
+    val currentAttempts = if (simpleMode) simpleAttempts else professionalAttempts
     val inTune = detectedHz != null && abs(cents) <= activeToleranceCents
 
     fun playTargetNote() {
@@ -109,6 +118,7 @@ private fun IntoniaScreen() {
         holdStartedAt = 0L
         detectedHz = null
         detectedNote = "--"
+        smoothedCents = 0f
         message = "Ascolta attentamente la nota..."
         scope.launch(Dispatchers.IO) {
             var track: AudioTrack? = null
@@ -160,9 +170,17 @@ private fun IntoniaScreen() {
             return
         }
         if (listening) return
+        if (simpleMode) {
+            simpleAttempts++
+            progressPrefs.edit().putInt("simple_attempts", simpleAttempts).apply()
+        } else {
+            professionalAttempts++
+            progressPrefs.edit().putInt("professional_attempts", professionalAttempts).apply()
+        }
         listening = true
         detectedHz = null
         detectedNote = "--"
+        smoothedCents = 0f
         success = false
         holdStartedAt = 0L
         message = "Ti ascolto: mantieni la nota per circa 3 secondi. Le piccole oscillazioni sono normali."
@@ -198,7 +216,9 @@ private fun IntoniaScreen() {
                                 detectedHz = frequency
                                 detectedNote = frequencyToNote(frequency)
                                 val measuredMidi = 69.0 + 12.0 * ln(frequency / 440.0) / ln(2.0)
-                                cents = ((measuredMidi - targetMidi) * 100).roundToInt()
+                                val rawCents = ((measuredMidi - targetMidi) * 100).coerceIn(-100.0, 100.0).toFloat()
+                                smoothedCents = if (detectedHz == null) rawCents else smoothedCents + (rawCents - smoothedCents) * 0.22f
+                                cents = smoothedCents.roundToInt()
                                 val good = abs(cents) <= activeToleranceCents
                                 message = when {
                                     good -> "Bene! Continua: anche piccole oscillazioni sono normali."
@@ -221,6 +241,15 @@ private fun IntoniaScreen() {
                                 val goodRatio = recentPitchChecks.count { it.second }.toDouble() / recentPitchChecks.size.toDouble()
                                 if (goodRatio >= REQUIRED_IN_TUNE_RATIO) {
                                     withContext(Dispatchers.Main) {
+                                        if (!success) {
+                                            if (simpleMode) {
+                                                simpleCompleted++
+                                                progressPrefs.edit().putInt("simple_completed", simpleCompleted).apply()
+                                            } else {
+                                                professionalCompleted++
+                                                progressPrefs.edit().putInt("professional_completed", professionalCompleted).apply()
+                                            }
+                                        }
                                         success = true
                                         listening = false
                                         message = "ECCELLENTE! La tua voce è rimasta vicina alla nota per la maggior parte della prova."
@@ -261,6 +290,7 @@ private fun IntoniaScreen() {
         listening = false
         playingNote = false
         targetMidi = if (targetMidi >= 83) 36 else targetMidi + 1
+        progressPrefs.edit().putInt("target_midi", targetMidi).apply()
         detectedHz = null
         detectedNote = "--"
         cents = 0
@@ -309,6 +339,7 @@ private fun IntoniaScreen() {
                         Column(Modifier.fillMaxWidth().padding(if (compact) 8.dp else 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("ESERCIZIO DI INTONAZIONE", color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Wometer(cents = if (detectedHz == null) 0 else cents, inTune = inTune, compact = compact, accent = accent, accentSoft = accentSoft)
+                            Text("PROGRESSI  ·  $currentCompleted note riuscite / $currentAttempts prove", color = accentSoft, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                             Text(targetName, color = Color.White, fontSize = if (compact) 34.sp else 42.sp, fontWeight = FontWeight.Black)
                             Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .88f), fontSize = 13.sp)
                             Text(
@@ -380,10 +411,10 @@ private fun IntoniaScreen() {
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val canChange = !listening && !playingNote
-                        TuneKey("− OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
-                        TuneKey("+ OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
-                        TuneKey("− SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
-                        TuneKey("+ SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
+                        TuneKey("− OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 12).coerceIn(36, 83); progressPrefs.edit().putInt("target_midi", targetMidi).apply(); detectedHz = null; smoothedCents = 0f; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
+                        TuneKey("+ OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 12).coerceIn(36, 83); progressPrefs.edit().putInt("target_midi", targetMidi).apply(); detectedHz = null; smoothedCents = 0f; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
+                        TuneKey("− SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 1).coerceIn(36, 83); progressPrefs.edit().putInt("target_midi", targetMidi).apply(); detectedHz = null; smoothedCents = 0f; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
+                        TuneKey("+ SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 1).coerceIn(36, 83); progressPrefs.edit().putInt("target_midi", targetMidi).apply(); detectedHz = null; smoothedCents = 0f; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
                     }
 
                     // Selezione diretta delle sette note naturali, nella stessa ottava.
@@ -393,6 +424,8 @@ private fun IntoniaScreen() {
                         scaleNotes.forEachIndexed { index, label ->
                             TuneKey(label, !listening && !playingNote, Modifier.weight(1f)) {
                                 targetMidi = ((targetMidi / 12) * 12 + scaleMidi[index]).coerceIn(36, 83)
+                                progressPrefs.edit().putInt("target_midi", targetMidi).apply()
+                                smoothedCents = 0f
                                 detectedHz = null
                                 detectedNote = "--"
                                 cents = 0
@@ -578,6 +611,11 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
 
 @Composable
 private fun Wometer(cents: Int, inTune: Boolean, compact: Boolean, accent: Color, accentSoft: Color) {
+    val animatedCents by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = cents.toFloat(),
+        animationSpec = androidx.compose.animation.core.tween(durationMillis = 110, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "intonation-needle"
+    )
     Canvas(modifier = Modifier.fillMaxWidth().height(if (compact) 112.dp else 132.dp)) {
         val cx = size.width / 2f
         val radius = min(size.width * 0.39f, size.height * 0.88f)
@@ -622,7 +660,7 @@ private fun Wometer(cents: Int, inTune: Boolean, compact: Boolean, accent: Color
                 cap = StrokeCap.Round
             )
         }
-        val angle = Math.toRadians(180.0 + ((cents.coerceIn(-50, 50) + 50) / 100.0) * 180.0)
+        val angle = Math.toRadians(180.0 + ((animatedCents.coerceIn(-50f, 50f) + 50f) / 100f * 180f).toDouble())
         val tip = Offset(cx + cos(angle).toFloat() * radius * .78f, cy + sin(angle).toFloat() * radius * .78f)
         drawLine(Color.Black.copy(alpha = .85f), Offset(cx + 2.dp.toPx(), cy + 3.dp.toPx()),
             tip + Offset(2.dp.toPx(), 3.dp.toPx()), 6.dp.toPx(), StrokeCap.Round)
