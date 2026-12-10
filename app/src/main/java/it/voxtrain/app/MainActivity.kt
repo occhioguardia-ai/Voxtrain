@@ -75,7 +75,8 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val TOLERANCE_CENTS = 80
-private const val HOLD_WINDOW_MS = 3000L
+private const val HOLD_WINDOW_MS = 5000L
+private const val GAME_NOTE_WINDOW_MS = 7000L
 private const val REQUIRED_IN_TUNE_RATIO = 0.70
 private val bg = Color(0xFF10131B)
 private val panel = Color(0xFF1B2130)
@@ -192,7 +193,7 @@ private fun IntoniaScreen() {
         detectedNote = "--"
         success = false
         holdStartedAt = 0L
-        message = "Ti ascolto: mantieni la nota per circa 3 secondi. Le piccole oscillazioni sono normali."
+        message = "Hai fino a 7 secondi per trovare la nota. Segui il tuner e avvicinati al centro."
         recorderJob = scope.launch(Dispatchers.IO) {
             val sampleRate = 44100
             val minBuffer = AudioRecord.getMinBufferSize(
@@ -217,8 +218,8 @@ private fun IntoniaScreen() {
                 while (isActive) {
                     val count = audio.read(buffer, 0, buffer.size)
                     if (count > 0) {
-                        val samples = DoubleArray(count) { buffer[it].toDouble() / 32768.0 }
-                        val frequency = estimatePitch(samples, sampleRate)
+                        val samples = DoubleArray(count / 2) { buffer[it * 2].toDouble() / 32768.0 }
+                        val frequency = estimatePitch(samples, sampleRate / 2)
                         val now = SystemClock.elapsedRealtime()
                         val isInTune = withContext(Dispatchers.Main) {
                             if (frequency != null && frequency in 65.0..1000.0) {
@@ -749,15 +750,17 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                     if(recorder.state==AudioRecord.STATE_INITIALIZED) {
                         recorder.startRecording()
                         val buffer=ShortArray(4096)
-                        val totalMs=sequenceCopy.size*1150L
+                        val totalMs=sequenceCopy.size*GAME_NOTE_WINDOW_MS
                         val start=SystemClock.elapsedRealtime()
                         while(SystemClock.elapsedRealtime()-start<totalMs && kotlinx.coroutines.currentCoroutineContext().isActive) {
                             val elapsed=SystemClock.elapsedRealtime()-start
                             val n=recorder.read(buffer,0,buffer.size)
+                            if(n<0) break
                             if(n>0) {
-                                val hz=estimatePitch(DoubleArray(n){buffer[it].toDouble()/32768.0},rate)
+                                val usable=n/2
+                                val hz=estimatePitch(DoubleArray(usable){buffer[it*2].toDouble()/32768.0},rate/2)
                                 if(hz!=null && hz in 65.0..1000.0) {
-                                    val index=(elapsed/1150L).toInt().coerceIn(0,sequenceCopy.lastIndex)
+                                    val index=(elapsed/GAME_NOTE_WINDOW_MS).toInt().coerceIn(0,sequenceCopy.lastIndex)
                                     val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
                                     pitches[index].add(midi)
                                     if (elapsed-lastTunerUpdate >= 80L) {
@@ -800,11 +803,12 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                     recording=false; resultReady=true
                 }
             }
-            val total=sequenceCopy.size*1150L
+            val total=sequenceCopy.size*GAME_NOTE_WINDOW_MS
             val start=SystemClock.elapsedRealtime()
             while(recording && SystemClock.elapsedRealtime()-start<total) {
-                val remaining=((total-(SystemClock.elapsedRealtime()-start)+999)/1000).toInt()
-                seconds=remaining
+                val elapsed=SystemClock.elapsedRealtime()-start
+                val remainingInNote=GAME_NOTE_WINDOW_MS-(elapsed%GAME_NOTE_WINDOW_MS)
+                seconds=((remainingInNote+999)/1000).toInt()
                 delay(200)
             }
             capture.join()
@@ -1052,6 +1056,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
 
 @Composable
 private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
+    var showInfo by remember { mutableStateOf(false) }
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
             .background(Color(0xFF03050B))
@@ -1083,11 +1088,49 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 22.dp).size(58.dp),
             contentScale = ContentScale.Fit
         )
-        Button(onClick = onStart, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp).height(54.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
-            shape = RoundedCornerShape(15.dp),
-            border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))) {
-            Text("▶  VAI AL GIOCO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+        Row(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            OutlinedButton(
+                onClick = { showInfo = true },
+                modifier = Modifier.weight(0.8f).height(54.dp),
+                shape = RoundedCornerShape(15.dp),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFD27A)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+            ) { Text("ⓘ  INFO", fontWeight = FontWeight.Black, fontSize = 15.sp) }
+            Button(
+                onClick = onStart,
+                modifier = Modifier.weight(1.5f).height(54.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
+                shape = RoundedCornerShape(15.dp),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))
+            ) {
+                Text("▶  VAI AL GIOCO", color = Color.White, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            }
+        }
+        if (showInfo) {
+            AlertDialog(
+                onDismissRequest = { showInfo = false },
+                containerColor = Color(0xFF101A2B),
+                title = { Text("COME SI GIOCA", color = Color.White, fontWeight = FontWeight.Black) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("INTONIA è un allenatore vocale: ascolta una nota o una breve sequenza e prova a ripeterla con la tua voce.", color = Color.White)
+                        Text("1. Scegli la modalità semplice o professionale.", color = Color.White)
+                        Text("2. Ascolta attentamente la nota di riferimento.", color = Color.White)
+                        Text("3. Canta la nota: il tuner mostra se sei basso, alto o vicino al centro.", color = Color.White)
+                        Text("4. Hai 7 secondi per trovare ogni nota. Nelle sequenze, passa alla nota successiva quando cambia l'obiettivo.", color = Color.White)
+                        Text("5. Completa le prove per guadagnare punti e sbloccare i livelli. Puoi giocare da solo o a turni sullo stesso telefono.", color = Color.White)
+                        Text("Suggerimento: canta una vocale tenuta, ad esempio “AAAA”, in un ambiente tranquillo e tieni il telefono a una distanza costante.", color = Color(0xFFFFD27A), fontWeight = FontWeight.SemiBold)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { showInfo = false }) {
+                        Text("HO CAPITO", color = Color(0xFFFFD27A), fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
         }
     }
 }
