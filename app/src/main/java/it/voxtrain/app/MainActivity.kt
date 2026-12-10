@@ -663,7 +663,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var scores by remember { mutableStateOf(listOf(0,0,0,0)) }
     var levels by remember { mutableStateOf(listOf(1,1,1,1)) }
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
-    val accent = Color(0xFF2D79C7)
+    val accent = if (simpleMode) Color(0xFF20BFFF) else Color(0xFFFF3158)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     val levelNames = listOf("Nota singola", "Due note consecutive", "Tre note consecutive", "Piccola melodia", "Melodia con salti", "Melodia avanzata")
     val count = when(level) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
@@ -740,7 +740,9 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                             val elapsed=SystemClock.elapsedRealtime()-start
                             val n=recorder.read(buffer,0,buffer.size)
                             if(n>0) {
-                                val hz=estimatePitch(DoubleArray(n){buffer[it].toDouble()/32768.0},rate)
+                                // Analisi a 22,05 kHz: dimezza il carico del rilevamento senza perdere la fondamentale vocale.
+                                val reduced = DoubleArray(n/2) { buffer[it*2].toDouble()/32768.0 }
+                                val hz=estimatePitch(reduced,rate/2)
                                 if(hz!=null && hz in 65.0..1000.0) {
                                     val index=(elapsed/1150L).toInt().coerceIn(0,sequenceCopy.lastIndex)
                                     val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
@@ -798,7 +800,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     }
 
     Column(Modifier.fillMaxSize()
-        .background(Color(0xD900030A)).statusBarsPadding().navigationBarsPadding()
+        .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF071C38), Color(0xFF020711), Color(0xFF071A32)) else listOf(Color(0xFF350713), Color(0xFF09030A), Color(0xFF26050D)))).statusBarsPadding().navigationBarsPadding()
         .verticalScroll(rememberScrollState()).padding(14.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -824,9 +826,20 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
             Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)) {
                     Text("TURNO $round / 10 · LIVELLO $level",color=accent,fontWeight=FontWeight.Bold)
-                    Text(names[player],color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                        (0 until playerCount).forEach { index ->
+                            val active = index == player
+                            Card(Modifier.weight(1f), colors=CardDefaults.cardColors(containerColor=if(active) accent.copy(alpha=.28f) else Color(0xFF142238)), shape=RoundedCornerShape(12.dp), border=androidx.compose.foundation.BorderStroke(if(active) 2.dp else 1.dp, if(active) accent else Color.White.copy(alpha=.25f))) {
+                                Column(Modifier.fillMaxWidth().padding(vertical=7.dp), horizontalAlignment=Alignment.CenterHorizontally) {
+                                    Text("♟ G${index+1}", color=Color.White, fontWeight=FontWeight.Bold, fontSize=12.sp)
+                                    Text(if(active) "ORA" else names[index].take(8), color=if(active) accent else Color.White.copy(alpha=.8f), fontSize=9.sp)
+                                }
+                            }
+                        }
+                    }
                     Text(levelNames[level-1],color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Bold)
-                    Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)24.sp else 32.sp,fontWeight=FontWeight.Black)
+                    Wometer(cents=0, inTune=resultReady && noteResults.isNotEmpty() && noteResults.all { it }, compact=true)
+                    Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)22.sp else 30.sp,fontWeight=FontWeight.Black)
                     Text("Ascolta, memorizza e ripeti tutte le note nell'ordine corretto.",color=Color.White,fontSize=12.sp)
                     if(recording) Text("CANTA ORA · $seconds",color=accent,fontSize=32.sp,fontWeight=FontWeight.Black)
                     Text(message,color=if(resultReady)Color(0xFF70F0A0)else Color.White,fontWeight=FontWeight.Bold)
