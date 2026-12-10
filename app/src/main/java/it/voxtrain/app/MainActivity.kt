@@ -661,6 +661,10 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var busy by remember { mutableStateOf(false) }
     var resultReady by remember { mutableStateOf(false) }
     var seconds by remember { mutableIntStateOf(0) }
+    var liveCents by remember { mutableIntStateOf(0) }
+    var liveHz by remember { mutableStateOf<Double?>(null) }
+    var liveNote by remember { mutableStateOf("--") }
+    var activeNoteIndex by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("Inizia dal primo livello: una nota sola.") }
     var noteResults by remember { mutableStateOf(listOf<Boolean>()) }
     var scores by remember { mutableStateOf(listOf(0,0,0,0)) }
@@ -724,7 +728,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     fun singSequence() {
         if (!heard || busy || recording || resultReady) return
         if (!allowed) { permission.launch(Manifest.permission.RECORD_AUDIO); return }
-        recording=true; heard=false; noteResults=listOf(); message="Canta la sequenza: una nota dopo l'altra."
+        recording=true; heard=false; noteResults=listOf(); liveCents=0; liveHz=null; liveNote="--"; activeNoteIndex=0; message="Canta la sequenza: una nota dopo l'altra."
         val sequenceCopy=sequence
         scope.launch {
             val capture=launch(Dispatchers.IO) {
@@ -732,6 +736,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                 val bufferSize=AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(8192)
                 var recorder: AudioRecord?=null
                 val pitches=MutableList(sequenceCopy.size) { mutableListOf<Double>() }
+                var lastTunerUpdate = 0L
                 try {
                     recorder=AudioRecord(MediaRecorder.AudioSource.MIC,rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize*2)
                     if(recorder.state==AudioRecord.STATE_INITIALIZED) {
@@ -748,6 +753,16 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                     val index=(elapsed/1150L).toInt().coerceIn(0,sequenceCopy.lastIndex)
                                     val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
                                     pitches[index].add(midi)
+                                    if (elapsed-lastTunerUpdate >= 80L) {
+                                        lastTunerUpdate = elapsed
+                                        val centsNow = ((midi-sequenceCopy[index])*100.0).roundToInt().coerceIn(-50,50)
+                                        withContext(Dispatchers.Main) {
+                                            activeNoteIndex = index
+                                            liveHz = hz
+                                            liveNote = frequencyToNote(hz)
+                                            liveCents = centsNow
+                                        }
+                                    }
                                 }
                             }
                         }
