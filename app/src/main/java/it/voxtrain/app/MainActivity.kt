@@ -312,7 +312,7 @@ private fun IntoniaScreen() {
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF071321), Color(0xFF030812), Color(0xFF101A2B))))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF050D1B), Color(0xFF080D19), if(simpleMode) Color(0xFF102947) else Color(0xFF35101A))))
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 2.dp).navigationBarsPadding()
             ) {
@@ -670,7 +670,13 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var scores by remember { mutableStateOf(listOf(0,0,0,0)) }
     var levels by remember { mutableStateOf(listOf(1,1,1,1)) }
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
-    val accent = Color(0xFF2D79C7)
+    val accent = if (simpleMode) Color(0xFF168BFF) else Color(0xFFFF3048)
+    val glow = if (simpleMode) Color(0xFF43B8FF) else Color(0xFFFF5264)
+    var wifiMode by remember { mutableStateOf(false) }
+    var wifiIp by remember { mutableStateOf("") }
+    var wifiStatus by remember { mutableStateOf("Gioca sulla stessa rete Wi-Fi") }
+    var wifiPlayers by remember { mutableStateOf(listOf<String>()) }
+    var wifiHostIp by remember { mutableStateOf("") }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     val levelNames = listOf("Nota singola", "Due note consecutive", "Tre note consecutive", "Piccola melodia", "Melodia con salti", "Melodia avanzata")
     val count = when(level) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
@@ -842,7 +848,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                 Card(
                     modifier=Modifier.fillMaxWidth().weight(1f),
                     colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                    border=androidx.compose.foundation.BorderStroke(1.dp,accent)
+                    border=androidx.compose.foundation.BorderStroke(1.5.dp,glow)
                 ) {
                     Column(
                         Modifier.fillMaxSize().padding(if(compact)8.dp else 12.dp),
@@ -850,14 +856,70 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                     ) {
                         Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)13.sp else 15.sp)
                         Text("Completa le sequenze per sbloccare i livelli successivi.",color=Color.White,fontSize=if(compact)10.sp else 12.sp,maxLines=2)
-                        Text("GIOCATORI · STESSO TELEFONO",color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                            Button(
+                                onClick={wifiMode=false},
+                                modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(6.dp,RoundedCornerShape(12.dp)),
+                                colors=ButtonDefaults.buttonColors(containerColor=if(!wifiMode)accent else Color(0xFF263449)),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
+                                shape=RoundedCornerShape(12.dp)
+                            ){Text("📱 SUL TELEFONO",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                            Button(
+                                onClick={wifiMode=true},
+                                modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(6.dp,RoundedCornerShape(12.dp)),
+                                colors=ButtonDefaults.buttonColors(containerColor=if(wifiMode)accent else Color(0xFF263449)),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
+                                shape=RoundedCornerShape(12.dp)
+                            ){Text("📶 WI-FI · 4 DISPOSITIVI",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                        }
+                        if(wifiMode) {
+                            Text("UNA PERSONA OSPITA LA PARTITA · FINO A 3 OSPITI",color=glow,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)
+                            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Button(
+                                    onClick={
+                                        wifiHostIp=LanLobby.startHost(names[0]) { status,players ->
+                                            scope.launch(Dispatchers.Main){wifiStatus=status;wifiPlayers=players}
+                                        }
+                                        wifiStatus=if(wifiHostIp.isNotBlank()) "Stanza attiva · IP $wifiHostIp · porta 47620" else "Connetti il telefono alla rete Wi-Fi e riprova."
+                                    },
+                                    modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(7.dp,RoundedCornerShape(12.dp)),
+                                    colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                    elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
+                                    shape=RoundedCornerShape(12.dp)
+                                ){Text("CREA STANZA",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                                OutlinedTextField(
+                                    value=wifiIp,onValueChange={wifiIp=it},
+                                    modifier=Modifier.weight(1.2f).height(if(compact)52.dp else 58.dp),
+                                    singleLine=true,label={Text("IP host",fontSize=9.sp)},
+                                    textStyle=androidx.compose.ui.text.TextStyle(fontSize=12.sp)
+                                )
+                                Button(
+                                    onClick={
+                                        wifiStatus="Connessione in corso..."
+                                        LanLobby.join(wifiIp.trim(),names[0]) { status,players ->
+                                            scope.launch(Dispatchers.Main){wifiStatus=status;wifiPlayers=players}
+                                        }
+                                    },
+                                    modifier=Modifier.height(if(compact)34.dp else 38.dp).shadow(7.dp,RoundedCornerShape(12.dp)),
+                                    colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                    elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
+                                    shape=RoundedCornerShape(12.dp),
+                                    contentPadding=PaddingValues(horizontal=8.dp)
+                                ){Text("ENTRA",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                            }
+                            Text(wifiStatus,color=Color.White,fontSize=if(compact)9.sp else 10.sp,maxLines=2)
+                            if(wifiPlayers.isNotEmpty()) Text("CONNESSI: "+wifiPlayers.joinToString("  ·  "),color=glow,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Bold,maxLines=2)
+                        } else {
+                            Text("GIOCATORI · STESSO TELEFONO",color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                        }
                         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                             (1..4).forEach { n ->
                                 Button(
                                     onClick={playerCount=n},
                                     modifier=Modifier.weight(1f).height(if(compact)36.dp else 42.dp),
                                     contentPadding=PaddingValues(0.dp),
-                                    colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449))
+                                    colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449)),
+                                    elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp, pressedElevation=2.dp)
                                 ) { Text(n.toString(),fontWeight=FontWeight.Black) }
                             }
                         }
@@ -904,7 +966,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         Card(
                             modifier=Modifier.fillMaxWidth(),
                             colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
-                            border=androidx.compose.foundation.BorderStroke(1.dp,if(recording)accent else Color(0xFF42536A))
+                            border=androidx.compose.foundation.BorderStroke(1.5.dp,if(recording)glow else Color(0xFF42536A))
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(if(compact)4.dp else 6.dp),
@@ -937,9 +999,9 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                             Button(
                                 onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,
-                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp),
+                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp).shadow(8.dp,RoundedCornerShape(14.dp)).border(1.dp,glow,RoundedCornerShape(14.dp)),
                                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))
+                                colors=ButtonDefaults.buttonColors(containerColor=accent.copy(alpha=.78f))
                             ){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
                             Button(
                                 onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,
@@ -951,8 +1013,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         if(resultReady) {
                             Button(
                                 onClick={nextTurn()},
-                                modifier=Modifier.fillMaxWidth().height(if(compact)40.dp else 46.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))
+                                modifier=Modifier.fillMaxWidth().height(if(compact)40.dp else 46.dp).shadow(8.dp,RoundedCornerShape(14.dp)).border(1.dp,glow,RoundedCornerShape(14.dp)),
+                                colors=ButtonDefaults.buttonColors(containerColor=accent)
                             ){Text("PROSSIMO TURNO →",fontWeight=FontWeight.Black)}
                         }
                     }
