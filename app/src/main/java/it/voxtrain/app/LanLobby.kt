@@ -17,6 +17,7 @@ object LanLobby {
     private const val PORT = 47620
     private data class Peer(val socket: Socket, val writer: PrintWriter, val name: String)
     @Volatile private var server: ServerSocket? = null
+    @Volatile private var clientSocket: Socket? = null
     private val peers = CopyOnWriteArrayList<Peer>()
     private val playerNames = CopyOnWriteArrayList<String>()
 
@@ -73,6 +74,7 @@ object LanLobby {
         Thread {
             try {
                 val socket = Socket(host, PORT)
+                clientSocket = socket
                 socket.keepAlive = true
                 val writer = PrintWriter(socket.getOutputStream(), true)
                 writer.println("JOIN|${playerName.ifBlank { "Giocatore" }.take(24)}")
@@ -87,6 +89,7 @@ object LanLobby {
                 }
                 onState("Connessione interrotta", emptyList())
                 socket.close()
+                if (clientSocket === socket) clientSocket = null
             } catch (e: Exception) {
                 onState("Connessione non riuscita: controlla IP e rete Wi-Fi", emptyList())
             }
@@ -121,6 +124,8 @@ object LanLobby {
     fun close() {
         try { server?.close() } catch (_: Exception) {}
         server = null
+        try { clientSocket?.close() } catch (_: Exception) {}
+        clientSocket = null
         peers.forEach { try { it.socket.close() } catch (_: Exception) {} }
         peers.clear()
         playerNames.clear()
