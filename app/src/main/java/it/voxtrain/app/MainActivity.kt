@@ -815,62 +815,173 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
         }
     }
 
-    Column(Modifier.fillMaxSize()
-        .background(Color(0xD900030A)).statusBarsPadding().navigationBarsPadding()
-        .verticalScroll(rememberScrollState()).padding(14.dp),
-        horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick=onBack){Text("‹ INDIETRO",color=Color.White)}
-            Spacer(Modifier.weight(1f)); Text("INTONIA",color=Color.White,fontWeight=FontWeight.Black,fontSize=22.sp)
-        }
-        Text("SFIDA MUSICALE PROGRESSIVA",color=accent,fontSize=21.sp,fontWeight=FontWeight.Black)
-        if(!started) {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                    Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold)
-                    Text("La difficoltà aumenta quando completi correttamente la sequenza. Ogni nota viene valutata nell'ordine in cui la canti.",color=Color.White,fontSize=13.sp)
-                    Text("Giocatori (partita sullo stesso telefono)",color=Color.White,fontWeight=FontWeight.Bold)
-                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){(1..4).forEach{n->Button(onClick={playerCount=n},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449))){Text(n.toString())}}}
-                    repeat(playerCount){i->OutlinedTextField(value=names[i],onValueChange={v->names=names.toMutableList().also{it[i]=v}},label={Text("Giocatore "+(i+1))},singleLine=true,modifier=Modifier.fillMaxWidth())}
-                    Button(onClick={
-                        scores=listOf(0,0,0,0);levels=listOf(1,1,1,1);round=1;player=0;level=1;sequence=makeSequence(1)
-                        started=true;resultReady=false;heard=false;noteResults=listOf();message="Inizia ${names[0]}: ascolta la prima nota."
-                    },modifier=Modifier.fillMaxWidth().height(50.dp),colors=ButtonDefaults.buttonColors(containerColor=accent)){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
+    BoxWithConstraints(
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF071321), Color(0xFF030812), Color(0xFF101A2B))))
+            .statusBarsPadding().navigationBarsPadding()
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        val compact = maxHeight < 720.dp
+        Column(
+            Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 7.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().height(if (compact) 30.dp else 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick=onBack, contentPadding=PaddingValues(horizontal=6.dp, vertical=0.dp)) {
+                    Text("‹ INDIETRO", color=Color.White, fontSize=if(compact)11.sp else 13.sp, fontWeight=FontWeight.Bold)
+                }
+                Spacer(Modifier.weight(1f))
+                Text("INTONIA",color=Color.White,fontWeight=FontWeight.Black,fontSize=if(compact)19.sp else 22.sp, letterSpacing=2.sp)
+                Spacer(Modifier.weight(1f))
+                Text("GIOCO",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)10.sp else 12.sp)
+            }
+            Text("SFIDA MUSICALE PROGRESSIVA",color=accent,fontSize=if(compact)14.sp else 18.sp,fontWeight=FontWeight.Black, letterSpacing=1.sp)
+
+            if(!started) {
+                Card(
+                    modifier=Modifier.fillMaxWidth().weight(1f),
+                    colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
+                    border=androidx.compose.foundation.BorderStroke(1.dp,accent)
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().padding(if(compact)8.dp else 12.dp),
+                        verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 7.dp)
+                    ) {
+                        Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)13.sp else 15.sp)
+                        Text("Completa le sequenze per sbloccare i livelli successivi.",color=Color.White,fontSize=if(compact)10.sp else 12.sp,maxLines=2)
+                        Text("GIOCATORI · STESSO TELEFONO",color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp)
+                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            (1..4).forEach { n ->
+                                Button(
+                                    onClick={playerCount=n},
+                                    modifier=Modifier.weight(1f).height(if(compact)36.dp else 42.dp),
+                                    contentPadding=PaddingValues(0.dp),
+                                    colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449))
+                                ) { Text(n.toString(),fontWeight=FontWeight.Black) }
+                            }
+                        }
+                        repeat(playerCount){i->
+                            OutlinedTextField(
+                                value=names[i],
+                                onValueChange={v->names=names.toMutableList().also{it[i]=v}},
+                                label={Text("Giocatore "+(i+1),fontSize=10.sp)},
+                                singleLine=true,
+                                modifier=Modifier.fillMaxWidth().height(if(compact)50.dp else 56.dp),
+                                textStyle=androidx.compose.ui.text.TextStyle(fontSize=if(compact)12.sp else 14.sp)
+                            )
+                        }
+                        Spacer(Modifier.weight(1f))
+                        Button(
+                            onClick={
+                                scores=listOf(0,0,0,0);levels=listOf(1,1,1,1);round=1;player=0;level=1;sequence=makeSequence(1)
+                                started=true;resultReady=false;heard=false;noteResults=listOf();liveHz=null;liveCents=0;activeNoteIndex=0
+                                message="Inizia \${names[0]}: ascolta la prima nota."
+                            },
+                            modifier=Modifier.fillMaxWidth().height(if(compact)44.dp else 50.dp),
+                            colors=ButtonDefaults.buttonColors(containerColor=accent)
+                        ){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
+                    }
+                }
+            } else {
+                Card(
+                    modifier=Modifier.fillMaxWidth().weight(1f),
+                    colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
+                    border=androidx.compose.foundation.BorderStroke(1.dp,accent)
+                ) {
+                    Column(
+                        Modifier.fillMaxSize().padding(if(compact)7.dp else 10.dp),
+                        horizontalAlignment=Alignment.CenterHorizontally,
+                        verticalArrangement=Arrangement.spacedBy(if(compact)3.dp else 5.dp)
+                    ) {
+                        Text("TURNO $round / 10  ·  LIVELLO $level",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)11.sp else 13.sp)
+                        Text(names[player],color=Color.White,fontSize=if(compact)17.sp else 21.sp,fontWeight=FontWeight.Black,maxLines=1)
+                        Text(levelNames[level-1],color=Color.White,fontSize=if(compact)11.sp else 13.sp,fontWeight=FontWeight.Bold)
+                        Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)if(compact)17.sp else 21.sp else if(compact)23.sp else 29.sp,fontWeight=FontWeight.Black,maxLines=1)
+                        Text("ASCOLTA E RIPETI LE NOTE NELL'ORDINE",color=Color.White.copy(alpha=.8f),fontSize=if(compact)9.sp else 11.sp)
+                        if(recording) Text("CANTA ORA · $seconds",color=accent,fontSize=if(compact)14.sp else 17.sp,fontWeight=FontWeight.Black)
+
+                        Card(
+                            modifier=Modifier.fillMaxWidth(),
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
+                            border=androidx.compose.foundation.BorderStroke(1.dp,if(recording)accent else Color(0xFF42536A))
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(if(compact)4.dp else 6.dp),
+                                horizontalAlignment=Alignment.CenterHorizontally,
+                                verticalArrangement=Arrangement.spacedBy(1.dp)
+                            ) {
+                                Text(
+                                    if(recording) "OBIETTIVO: \${midiName(sequence.getOrElse(activeNoteIndex){sequence.first()})}" else "ACCORDATORE VOCALE",
+                                    color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp
+                                )
+                                Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=45,compact=true)
+                                Text(
+                                    if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "\$liveNote  ·  \${"%.1f".format(liveHz)} Hz  ·  \${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
+                                    color=if(recording && liveHz!=null && abs(liveCents)<=45)Color(0xFF52F58A) else Color.White,
+                                    fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Bold,maxLines=1
+                                )
+                            }
+                        }
+                        Text(
+                            if(recording) "Segui la lancetta: avvicinati al centro." else message,
+                            color=if(resultReady)Color(0xFF70F0A0)else Color.White,
+                            fontWeight=FontWeight.Bold,fontSize=if(compact)10.sp else 12.sp,
+                            textAlign=TextAlign.Center,maxLines=2
+                        )
+                        if(noteResults.isNotEmpty()) {
+                            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                noteResults.forEachIndexed{i,ok->Text("\${i+1}: \${if(ok)"✓" else "✕"}",color=if(ok)Color(0xFF70F0A0)else Color(0xFFFF6577),fontWeight=FontWeight.Black,fontSize=11.sp)}
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                            Button(
+                                onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,
+                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp),
+                                contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
+                                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))
+                            ){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
+                            Button(
+                                onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,
+                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp),
+                                contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
+                                colors=ButtonDefaults.buttonColors(containerColor=accent)
+                            ){Text(if(recording)"CANTA..." else "🎤 RIPETI",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
+                        }
+                        if(resultReady) {
+                            Button(
+                                onClick={nextTurn()},
+                                modifier=Modifier.fillMaxWidth().height(if(compact)40.dp else 46.dp),
+                                colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))
+                            ){Text("PROSSIMO TURNO →",fontWeight=FontWeight.Black)}
+                        }
+                    }
                 }
             }
-        } else {
-            Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,accent)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(9.dp)) {
-                    Text("TURNO $round / 10 · LIVELLO $level",color=accent,fontWeight=FontWeight.Bold)
-                    Text(names[player],color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Black)
-                    Text(levelNames[level-1],color=Color.White,fontSize=14.sp,fontWeight=FontWeight.Bold)
-                    Text(noteNames,color=Color.White,fontSize=if(sequence.size>4)24.sp else 32.sp,fontWeight=FontWeight.Black)
-                    Text("Ascolta, memorizza e ripeti tutte le note nell'ordine corretto.",color=Color.White,fontSize=12.sp)
-                    if(recording) Text("CANTA ORA · $seconds",color=accent,fontSize=32.sp,fontWeight=FontWeight.Black)
-                    Text(message,color=if(resultReady)Color(0xFF70F0A0)else Color.White,fontWeight=FontWeight.Bold)
-                    if(noteResults.isNotEmpty()) {
-                        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){noteResults.forEachIndexed{i,ok->Text("${i+1}: ${if(ok)"✓" else "✕"}",color=if(ok)Color(0xFF70F0A0)else Color(0xFFFF6577),fontWeight=FontWeight.Black)}}
+
+            Card(
+                modifier=Modifier.fillMaxWidth(),
+                colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
+                border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(if(compact)6.dp else 8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                    Text("CLASSIFICA",color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp)
+                    if(started) {
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            (0 until playerCount).sortedByDescending{scores[it]}.forEachIndexed{rank,i->
+                                Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
+                                    Text("\${rank+1}° \${names[i]}",color=Color.White,fontSize=if(compact)9.sp else 10.sp,maxLines=1)
+                                    Text("\${scores[i]} pt",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 10.sp)
+                                }
+                            }
+                        }
+                    } else {
+                        Text("1.000 punti per ogni nota corretta · 6 livelli progressivi",color=Color.White,fontSize=if(compact)10.sp else 11.sp,maxLines=2)
                     }
-                    Button(onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF176FC4))){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA LA SEQUENZA")}
-                    Button(onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=accent)){Text("🎤 RIPETI LA SEQUENZA")}
-                    if(resultReady) Button(onClick={nextTurn()},modifier=Modifier.fillMaxWidth().height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))){Text("PROSSIMO TURNO →")}
                 }
             }
+            Text("by M. de Riggi",color=Color.White.copy(alpha=.8f),fontSize=if(compact)10.sp else 12.sp)
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))) {
-            Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                Text("CLASSIFICA",color=accent,fontWeight=FontWeight.Black)
-                if(started)(0 until playerCount).sortedByDescending{scores[it]}.forEachIndexed{rank,i->
-                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
-                        Text("${rank+1}°",color=accent,modifier=Modifier.width(30.dp),fontWeight=FontWeight.Bold)
-                        Text(names[i],color=Color.White,modifier=Modifier.weight(1f))
-                        Text("${scores[i]} pt · livello ${levels[i]}",color=Color.White,fontWeight=FontWeight.Bold)
-                    }
-                } else Text("Punteggio per nota corretta: 1.000 punti. Le sequenze diventano progressivamente più lunghe e difficili.",color=Color.White,fontSize=12.sp)
-            }
-        }
-        Text("Gioco in rete Wi-Fi: da collegare nella prossima fase tecnica. Questa versione usa il dispositivo ospite per i turni.",color=Color(0xFFFFD18B),fontSize=11.sp)
-        Text("by M. de Riggi",color=Color.White.copy(alpha=.8f),fontSize=12.sp)
     }
 }
 
