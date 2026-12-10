@@ -337,7 +337,7 @@ private fun IntoniaScreen() {
                                 colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
                                 shape = RoundedCornerShape(24.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7B85)),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
                                 Column(
                                     Modifier.fillMaxWidth().padding(18.dp),
@@ -442,7 +442,6 @@ private fun IntoniaScreen() {
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
                                     .height(if (compact) 34.dp else 42.dp)
-                                    .shadow(10.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
                                             if (selected) listOf(
@@ -471,14 +470,6 @@ private fun IntoniaScreen() {
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Box(
-                                    Modifier
-                                        .align(Alignment.TopCenter)
-                                        .fillMaxWidth(0.82f)
-                                        .padding(top = 2.dp)
-                                        .height(1.5.dp)
-                                        .background(Color.White.copy(alpha = if (selected) 0.9f else 0.35f), RoundedCornerShape(50))
-                                )
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                                     Text(if (isSimple) "♫" else "▥", fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(7.dp))
@@ -542,7 +533,7 @@ private fun IntoniaScreen() {
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(if (compact) 32.dp else 40.dp).shadow(14.dp, RoundedCornerShape(14.dp)),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 32.dp else 40.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = modeAccent),
                         shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, modeAccent.copy(alpha = .65f)),
@@ -557,7 +548,6 @@ private fun IntoniaScreen() {
                         Button(
                             onClick = action, enabled = enabled,
                             modifier = keyModifier.height(if (compact) 30.dp else 38.dp)
-                                .shadow(if (enabled) 13.dp else 3.dp, keyShape)
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
