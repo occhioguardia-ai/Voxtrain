@@ -828,7 +828,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                 continue
                             }
 
-                            val n=recorder.read(readBuffer,0,readBuffer.size)
+                            val n=recorder.read(readBuffer,0,readBuffer.size,AudioRecord.READ_NON_BLOCKING)
                             if(n<0) {
                                 audioError="Il microfono ha interrotto la registrazione. Riprova."
                                 break
@@ -1094,7 +1094,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                     border=androidx.compose.foundation.BorderStroke(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.85f),glow,accent.copy(alpha=.3f))))
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(if(compact)7.dp else 10.dp),
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if(compact)7.dp else 10.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
                         verticalArrangement=Arrangement.spacedBy(if(compact)3.dp else 5.dp)
                     ) {
