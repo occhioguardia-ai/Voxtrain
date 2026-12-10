@@ -747,97 +747,188 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     fun singSequence() {
         if (!heard || busy || recording || resultReady) return
         if (!allowed) { permission.launch(Manifest.permission.RECORD_AUDIO); return }
-        recording=true; heard=false; noteResults=listOf(); liveCents=0; liveHz=null; liveNote="--"; activeNoteIndex=0; message="Canta la sequenza: una nota dopo l'altra."
+
+        recording=true
+        heard=false
+        noteResults=listOf()
+        liveCents=0
+        liveHz=null
+        liveNote="--"
+        activeNoteIndex=0
+        seconds=GAME_NOTE_WINDOW_MS.toInt()/1000
+        message="Canta la prima nota: quando è corretta e stabile passerai automaticamente alla successiva."
+
         val sequenceCopy=sequence
+        val toleranceCents=if(level<=3) 65.0 else 45.0
+        val noteWindow=GAME_NOTE_WINDOW_MS
+        val stableRequiredMs=650L
+
         scope.launch {
             val capture=launch(Dispatchers.IO) {
                 val rate=44100
-                val bufferSize=AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(8192)
+                val bufferSize=AudioRecord.getMinBufferSize(
+                    rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
+                ).coerceAtLeast(8192)
                 var recorder: AudioRecord?=null
-                val pitches=MutableList(sequenceCopy.size) { mutableListOf<Pair<Long,Double>>() }
-                var lastTunerUpdate = 0L
-                var audioError: String? = null
+                var audioError: String?=null
+                val results=MutableList(sequenceCopy.size) { false }
+
                 try {
-                    recorder=AudioRecord(MediaRecorder.AudioSource.MIC,rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT,bufferSize*2)
-                    if(recorder.state==AudioRecord.STATE_INITIALIZED) {
+                    recorder=AudioRecord(
+                        MediaRecorder.AudioSource.MIC,
+                        rate,
+                        AudioFormat.CHANNEL_IN_MONO,
+                        AudioFormat.ENCODING_PCM_16BIT,
+                        bufferSize*2
+                    )
+                    if(recorder.state!=AudioRecord.STATE_INITIALIZED) {
+                        audioError="Microfono non inizializzato. Controlla il permesso e riprova."
+                    } else {
                         recorder.startRecording()
                         val buffer=ShortArray(4096)
-                        val totalMs=sequenceCopy.size*GAME_NOTE_WINDOW_MS
-                        val start=SystemClock.elapsedRealtime()
-                        while(SystemClock.elapsedRealtime()-start<totalMs && kotlinx.coroutines.currentCoroutineContext().isActive) {
-                            val elapsed=SystemClock.elapsedRealtime()-start
+                        var noteIndex=0
+                        var noteStartedAt=SystemClock.elapsedRealtime()
+                        var inTuneSince: Long?=null
+                        var lastUiUpdate=0L
+
+                        while(noteIndex<sequenceCopy.size &&
+                            kotlinx.coroutines.currentCoroutineContext().isActive) {
+                            val now=SystemClock.elapsedRealtime()
+                            val elapsedForNote=now-noteStartedAt
+                            val remaining=(noteWindow-elapsedForNote).coerceAtLeast(0L)
+
+                            if(remaining==0L) {
+                                // Tempo scaduto: registra la nota come non riconosciuta
+                                // e prosegui comunque con la successiva.
+                                results[noteIndex]=false
+                                noteIndex++
+                                inTuneSince=null
+                                noteStartedAt=SystemClock.elapsedRealtime()
+                                if(noteIndex<sequenceCopy.size) {
+                                    withContext(Dispatchers.Main) {
+                                        activeNoteIndex=noteIndex
+                                        liveHz=null
+                                        liveNote="--"
+                                        liveCents=0
+                                        seconds=(noteWindow/1000L).toInt()
+                                        noteResults=results.take(noteIndex)
+                                        message="Nota successiva: ${midiName(sequenceCopy[noteIndex])}"
+                                    }
+                                }
+                                continue
+                            }
+
                             val n=recorder.read(buffer,0,buffer.size)
-                            if(n<0) { audioError="Il microfono ha interrotto la registrazione. Riprova."; break }
-                            if(n==0) { delay(10); continue }
-                            if(n>0) {
-                                val usable=n/2
-                                val hz=estimatePitch(DoubleArray(usable){buffer[it*2].toDouble()/32768.0},rate/2)
-                                if(hz!=null && hz in 65.0..1000.0) {
-                                    val index=(elapsed/GAME_NOTE_WINDOW_MS).toInt().coerceIn(0,sequenceCopy.lastIndex)
-                                    val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
-                                    pitches[index].add((elapsed % GAME_NOTE_WINDOW_MS) to midi)
-                                    if (elapsed-lastTunerUpdate >= 80L) {
-                                        lastTunerUpdate = elapsed
-                                        val centsNow = ((midi-sequenceCopy[index])*100.0).roundToInt().coerceIn(-50,50)
-                                        withContext(Dispatchers.Main) {
-                                            activeNoteIndex = index
-                                            liveHz = hz
-                                            liveNote = frequencyToNote(hz)
-                                            liveCents = centsNow
+                            if(n<0) {
+                                audioError="Il microfono ha interrotto la registrazione. Riprova."
+                                break
+                            }
+                            if(n==0) {
+                                delay(10)
+                                continue
+                            }
+
+                            val usable=n/2
+                            if(usable<1024) continue
+                            val hz=estimatePitch(
+                                DoubleArray(usable){buffer[it*2].toDouble()/32768.0},
+                                rate/2
+                            )
+                            val sampleTime=SystemClock.elapsedRealtime()
+
+                            if(hz!=null && hz in 65.0..1000.0) {
+                                val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
+                                val cents=(midi-sequenceCopy[noteIndex])*100.0
+                                val correct=abs(cents)<=toleranceCents
+
+                                if(correct) {
+                                    if(inTuneSince==null) inTuneSince=sampleTime
+                                } else {
+                                    inTuneSince=null
+                                }
+
+                                if(sampleTime-lastUiUpdate>=80L) {
+                                    lastUiUpdate=sampleTime
+                                    withContext(Dispatchers.Main) {
+                                        activeNoteIndex=noteIndex
+                                        liveHz=hz
+                                        liveNote=frequencyToNote(hz)
+                                        liveCents=cents.roundToInt().coerceIn(-50,50)
+                                        seconds=((noteWindow-(sampleTime-noteStartedAt)+999L)/1000L)
+                                            .toInt().coerceAtLeast(0)
+                                    }
+                                }
+
+                                val heldFor=inTuneSince?.let { sampleTime-it } ?: 0L
+                                if(heldFor>=stableRequiredMs) {
+                                    results[noteIndex]=true
+                                    noteIndex++
+                                    inTuneSince=null
+                                    noteStartedAt=SystemClock.elapsedRealtime()
+
+                                    withContext(Dispatchers.Main) {
+                                        noteResults=results.take(noteIndex)
+                                        if(noteIndex<sequenceCopy.size) {
+                                            activeNoteIndex=noteIndex
+                                            liveHz=null
+                                            liveNote="--"
+                                            liveCents=0
+                                            seconds=(noteWindow/1000L).toInt()
+                                            message="✓ Nota riconosciuta! Ora canta ${midiName(sequenceCopy[noteIndex])}."
+                                        } else {
+                                            message="✓ Tutte le note riconosciute!"
                                         }
+                                    }
+                                }
+                            } else {
+                                inTuneSince=null
+                                if(sampleTime-lastUiUpdate>=250L) {
+                                    lastUiUpdate=sampleTime
+                                    withContext(Dispatchers.Main) {
+                                        liveHz=null
+                                        liveNote="--"
+                                        liveCents=0
+                                        seconds=((noteWindow-(sampleTime-noteStartedAt)+999L)/1000L)
+                                            .toInt().coerceAtLeast(0)
                                     }
                                 }
                             }
                         }
-                    } else {
-                        audioError="Microfono non inizializzato. Controlla il permesso e riprova."
                     }
                 } catch (_: Exception) {
                     audioError="Errore durante l'ascolto del microfono. Riprova."
                 } finally {
-                    try { recorder?.stop() } catch (_: Exception) {}; recorder?.release()
+                    try { recorder?.stop() } catch (_: Exception) {}
+                    recorder?.release()
                 }
-                if(audioError!=null) {
-                    withContext(Dispatchers.Main) {
+
+                withContext(Dispatchers.Main) {
+                    if(audioError!=null) {
                         recording=false
                         heard=true
                         message=audioError ?: "Errore microfono."
-                    }
-                    return@launch
-                }
-                val results=sequenceCopy.mapIndexed { i,target ->
-                    // I primi 4 secondi servono a trovare la nota; il punteggio
-                    // valuta gli ultimi 3 secondi, quando il giocatore può stabilizzarla.
-                    val values=pitches[i]
-                        .filter { it.first >= GAME_NOTE_WINDOW_MS - 3000L }
-                        .map { it.second }
-                    if(values.size < 5) false else {
-                        val sorted=values.sorted()
-                        val median=sorted[sorted.size/2]
-                        abs((median-target)*100.0)<=if(level<=3) 65.0 else 45.0
-                    }
-                }
-                withContext(Dispatchers.Main) {
-                    noteResults=results
-                    val good=results.count{it}
-                    val points=good*1000/sequenceCopy.size
-                    scores=scores.toMutableList().also{it[player]+=points}
-                    if(good==sequenceCopy.size && level<6) {
-                        levels=levels.toMutableList().also{it[player]=max(it[player],level+1)}
-                        message="SEQUENZA PERFETTA! +$points punti · livello successivo sbloccato."
                     } else {
-                        message=if(good==sequenceCopy.size) "OTTIMO! Sequenza completata: +$points punti." else "Hai riconosciuto $good note su ${sequenceCopy.size}: +$points punti. Riprova per migliorare."
+                        noteResults=results.toList()
+                        val good=results.count { it }
+                        val points=good*1000/sequenceCopy.size
+                        scores=scores.toMutableList().also { it[player]+=points }
+                        if(good==sequenceCopy.size && level<6) {
+                            levels=levels.toMutableList().also {
+                                it[player]=max(it[player],level+1)
+                            }
+                            message="SEQUENZA PERFETTA! +$points punti · livello successivo sbloccato."
+                        } else {
+                            message=if(good==sequenceCopy.size) {
+                                "OTTIMO! Sequenza completata: +$points punti."
+                            } else {
+                                "Hai riconosciuto $good note su ${sequenceCopy.size}: +$points punti. Riprova per migliorare."
+                            }
+                        }
+                        recording=false
+                        resultReady=true
+                        heard=true
                     }
-                    recording=false; resultReady=true
                 }
-            }
-            val total=sequenceCopy.size*GAME_NOTE_WINDOW_MS
-            val start=SystemClock.elapsedRealtime()
-            while(recording && SystemClock.elapsedRealtime()-start<total) {
-                val elapsed=SystemClock.elapsedRealtime()-start
-                val remainingInNote=GAME_NOTE_WINDOW_MS-(elapsed%GAME_NOTE_WINDOW_MS)
-                seconds=((remainingInNote+999)/1000).toInt()
-                delay(200)
             }
             capture.join()
         }
