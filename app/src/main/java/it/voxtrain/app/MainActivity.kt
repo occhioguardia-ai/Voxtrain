@@ -307,7 +307,7 @@ private fun IntoniaScreen() {
         if (showWelcome) {
             VoxTrainWelcomeScreen(onStart = { showWelcome = false })
         } else if (showChallenge) {
-            IntoniaChallengeScreen(onBack = { showChallenge = false })
+            IntoniaChallengeScreen(onBack = { showChallenge = false }, simpleMode = simpleMode)
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
@@ -651,7 +651,7 @@ private fun IntoniaScreen() {
 }
 
 @Composable
-private fun IntoniaChallengeScreen(onBack: () -> Unit) {
+private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var playerCount by remember { mutableIntStateOf(1) }
@@ -805,8 +805,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().paint(painterResource(id=R.drawable.file_00000000321081f4915c32e8edeef53b),contentScale=ContentScale.Crop)
-        .background(Color(0xE900030A)).statusBarsPadding().navigationBarsPadding()
+    Column(Modifier.fillMaxSize().paint(painterResource(id = if (simpleMode) R.drawable.base else R.drawable.professionale), contentScale = ContentScale.Fit)
+        .background(Color(0xD900030A)).statusBarsPadding().navigationBarsPadding()
         .verticalScroll(rememberScrollState()).padding(14.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
