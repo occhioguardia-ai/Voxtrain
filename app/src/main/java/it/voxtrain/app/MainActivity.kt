@@ -319,9 +319,9 @@ private fun IntoniaScreen() {
                 val compact = maxHeight < 700.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceEvenly
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (false) {
                         Column(
@@ -429,9 +429,9 @@ private fun IntoniaScreen() {
                         }
                     } else {
                     Column(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceEvenly
+                        verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 10.dp)
                     ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
@@ -442,7 +442,7 @@ private fun IntoniaScreen() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
-                                    .height(42.dp)
+                                    .height(if (compact) 44.dp else 50.dp)
                                     .shadow(10.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
@@ -483,18 +483,21 @@ private fun IntoniaScreen() {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                                     Text(if (isSimple) "♫" else "▥", fontSize = 17.sp, color = Color.White, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.width(7.dp))
-                                    Text(label, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                                    Text(label, fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.ExtraBold, color = Color.White, maxLines = 1)
                                 }
                             }
                         }
                     }
                     
                     Button(onClick = { if (!listening && !playingNote) showChallenge = true },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(36.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3B1745)),
-                        shape = RoundedCornerShape(12.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCE76FF))) {
-                        Text("🏆  SFIDA MUSICALE · FINO A 4 GIOCATORI", fontSize = 11.sp, fontWeight = FontWeight.Black)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(if (compact) 46.dp else 52.dp)
+                            .shadow(10.dp, RoundedCornerShape(15.dp)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF70218F)),
+                        shape = RoundedCornerShape(15.dp),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, Color(0xFFFFD66B)),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 9.dp, pressedElevation = 2.dp)) {
+                        Text("🏆  GIOCA LA SFIDA  ·  1–4 GIOCATORI", fontSize = if (compact) 12.sp else 14.sp,
+                            fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
