@@ -334,15 +334,7 @@ private fun IntoniaScreen() {
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 2.dp).navigationBarsPadding()
             ) {
-                // Texture dedicata anche alla schermata di allenamento vocale.
-                Image(
-                    painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    alpha = 0.11f
-                )
-                val compact = maxHeight < 900.dp
+                        val compact = maxHeight < 900.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -971,19 +963,10 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF071C38), Color(0xFF020711), Color(0xFF071A32)) else listOf(Color(0xFF350713), Color(0xFF09030A), Color(0xFF26050D))))
+            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF063E75), Color(0xFF020711), Color(0xFF031C3A)) else listOf(Color(0xFF650B20), Color(0xFF09030A), Color(0xFF350713))))
             .statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
-        // Skin grafica originale della modalità: l'immagine è un livello decorativo,
-        // mentre tutti i controlli e i dati restano componenti Compose interattivi.
-        Image(
-            painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-            alpha = 0.13f
-        )
         val compact = maxHeight < 720.dp
         Column(
             Modifier.fillMaxSize(),
@@ -1107,8 +1090,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
             } else {
                 Card(
                     modifier=Modifier.fillMaxWidth().weight(1f),
-                    colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                    border=androidx.compose.foundation.BorderStroke(1.dp,accent)
+                    colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
+                    border=androidx.compose.foundation.BorderStroke(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.85f),glow,accent.copy(alpha=.3f))))
                 ) {
                     Column(
                         Modifier.fillMaxSize().padding(if(compact)7.dp else 10.dp),
@@ -1140,8 +1123,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
                         Card(
                             modifier=Modifier.fillMaxWidth(),
-                            colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
-                            border=androidx.compose.foundation.BorderStroke(1.5.dp,if(recording)glow else Color(0xFF42536A))
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF020A15)),
+                            border=androidx.compose.foundation.BorderStroke(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.7f),if(recording)glow else accent,Color.Transparent)))
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(if(compact)4.dp else 6.dp),
@@ -1198,8 +1181,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
             Card(
                 modifier=Modifier.fillMaxWidth(),
-                colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))
+                colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
+                border=androidx.compose.foundation.BorderStroke(1.5.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.75f),accent,Color.Transparent)))
             ) {
                 Column(Modifier.fillMaxWidth().padding(if(compact)6.dp else 8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("CLASSIFICA",color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp)
@@ -1242,15 +1225,6 @@ private fun VoxTrainWelcomeScreen(
             .background(Brush.verticalGradient(listOf(Color(0xFF020916), Color(0xFF06162B), Color(0xFF020711))))
             .statusBarsPadding().navigationBarsPadding()
     ) {
-        // Skin principale: usa la grafica del progetto come texture di fondo.
-        // Le aree cliccabili vengono disegnate sopra come controlli nativi.
-        Image(
-            painter = painterResource(R.drawable.principale),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop,
-            alpha = 0.28f
-        )
         val compact = maxHeight < 760.dp
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = if(compact) 5.dp else 10.dp),
@@ -1261,13 +1235,13 @@ private fun VoxTrainWelcomeScreen(
             Card(
                 modifier = Modifier.fillMaxWidth().weight(if(compact) 1.0f else 1.15f),
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, blue.copy(alpha=.9f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF061A35)),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Brush.verticalGradient(listOf(Color(0xFF9DEBFF), blue, Color(0xFF064B9B)))),
+                elevation = CardDefaults.cardElevation(defaultElevation = 18.dp)
             ) {
                 Box(
                     Modifier.fillMaxSize()
-                        .background(Brush.radialGradient(listOf(Color(0xFF0756A0).copy(alpha=.34f), Color(0xFF071A31).copy(alpha=.22f), Color.Transparent)))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF0B4E91), Color(0xFF061A35), Color(0xFF020916))))
                         .padding(if(compact) 10.dp else 14.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1399,16 +1373,16 @@ private fun HomeNeonTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier=modifier.fillMaxWidth().shadow(9.dp,RoundedCornerShape(20.dp)).clickable(onClick=onClick),
-        shape=RoundedCornerShape(20.dp),
-        colors=CardDefaults.cardColors(containerColor=Color.Transparent),
-        border=androidx.compose.foundation.BorderStroke(if(compact)1.5.dp else 2.dp,accent),
-        elevation=CardDefaults.cardElevation(defaultElevation=7.dp)
+        modifier=modifier.fillMaxWidth().shadow(13.dp,RoundedCornerShape(23.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(23.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF07152A)),
+        border=androidx.compose.foundation.BorderStroke(if(compact)2.dp else 2.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha=.95f),accent,accent.copy(alpha=.35f)))),
+        elevation=CardDefaults.cardElevation(defaultElevation=12.dp)
     ) {
         Row(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(accent.copy(alpha=.25f),Color(0xFF08172B).copy(alpha=.38f),accent.copy(alpha=.16f)))
-            ).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
+                Brush.verticalGradient(listOf(accent.copy(alpha=.96f),accent.copy(alpha=.78f),Color(0xFF07152A),Color(0xFF020711)))
+            ).border(1.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.8f),accent.copy(alpha=.7f),Color.Transparent)),RoundedCornerShape(22.dp)).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
             verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)
         ) {
@@ -1432,13 +1406,13 @@ private fun HomeUtilityTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier=modifier.fillMaxHeight().shadow(6.dp,RoundedCornerShape(15.dp)).clickable(onClick=onClick),
-        shape=RoundedCornerShape(15.dp),
-        colors=CardDefaults.cardColors(containerColor=Color.Transparent),
-        border=androidx.compose.foundation.BorderStroke(1.5.dp,accent),
-        elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+        modifier=modifier.fillMaxHeight().shadow(10.dp,RoundedCornerShape(17.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(17.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF06172D)),
+        border=androidx.compose.foundation.BorderStroke(1.8.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.9f),accent,accent.copy(alpha=.25f)))),
+        elevation=CardDefaults.cardElevation(defaultElevation=9.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accent.copy(alpha=.72f),Color(0xFF06172D),Color(0xFF020711)))).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             Text(symbol,color=accent,fontSize=if(compact)22.sp else 27.sp,fontWeight=FontWeight.Black)
             Text(label,color=Color.White,fontSize=if(compact)8.sp else 9.sp,fontWeight=FontWeight.Black,maxLines=1,textAlign=TextAlign.Center)
         }
