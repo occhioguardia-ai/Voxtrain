@@ -2,7 +2,7 @@ name: Build VOXTRAIN APK
 
 on:
   push:
-    branches: [ "main", "intonia-skin-assets-integration" ]
+    branches: [ "main", "intonia-skin-assets-integration", "fix/intonia-latest-vumeter-progress" ]
   pull_request:
   workflow_dispatch:
 
