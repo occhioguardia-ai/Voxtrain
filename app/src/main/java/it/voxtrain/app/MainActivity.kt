@@ -918,7 +918,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=12,compact=true)
                                 Text(
                                     if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "$liveNote  ·  ${"%.1f".format(liveHz)} Hz  ·  ${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
-                                    color=if(recording && liveHz!=null && abs(liveCents)<=45)Color(0xFF52F58A) else Color.White,
+                                    color=if(recording && liveHz!=null && abs(liveCents)<=12)Color(0xFF52F58A) else Color.White,
                                     fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Bold,maxLines=1
                                 )
                             }
