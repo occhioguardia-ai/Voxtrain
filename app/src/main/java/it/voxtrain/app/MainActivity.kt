@@ -334,7 +334,15 @@ private fun IntoniaScreen() {
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 2.dp).navigationBarsPadding()
             ) {
-                val compact = maxHeight < 900.dp
+                        // Skin grafico originale caricato dalla repository; i controlli restano nativi e interattivi.
+                        Image(
+                            painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.24f
+                        )
+                        val compact = maxHeight < 900.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
                     modifier = Modifier.fillMaxSize(),
@@ -828,7 +836,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                 continue
                             }
 
-                            val n=recorder.read(readBuffer,0,readBuffer.size)
+                            val n=recorder.read(readBuffer,0,readBuffer.size,AudioRecord.READ_NON_BLOCKING)
                             if(n<0) {
                                 audioError="Il microfono ha interrotto la registrazione. Riprova."
                                 break
@@ -963,7 +971,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF071C38), Color(0xFF020711), Color(0xFF071A32)) else listOf(Color(0xFF350713), Color(0xFF09030A), Color(0xFF26050D))))
+            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF063E75), Color(0xFF020711), Color(0xFF031C3A)) else listOf(Color(0xFF650B20), Color(0xFF09030A), Color(0xFF350713))))
             .statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
@@ -1090,11 +1098,11 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
             } else {
                 Card(
                     modifier=Modifier.fillMaxWidth().weight(1f),
-                    colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                    border=androidx.compose.foundation.BorderStroke(1.dp,accent)
+                    colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
+                    border=androidx.compose.foundation.BorderStroke(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.85f),glow,accent.copy(alpha=.3f))))
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(if(compact)7.dp else 10.dp),
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if(compact)7.dp else 10.dp),
                         horizontalAlignment=Alignment.CenterHorizontally,
                         verticalArrangement=Arrangement.spacedBy(if(compact)3.dp else 5.dp)
                     ) {
@@ -1123,8 +1131,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
                         Card(
                             modifier=Modifier.fillMaxWidth(),
-                            colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
-                            border=androidx.compose.foundation.BorderStroke(1.5.dp,if(recording)glow else Color(0xFF42536A))
+                            colors=CardDefaults.cardColors(containerColor=Color(0xFF020A15)),
+                            border=androidx.compose.foundation.BorderStroke(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.7f),if(recording)glow else accent,Color.Transparent)))
                         ) {
                             Column(
                                 Modifier.fillMaxWidth().padding(if(compact)4.dp else 6.dp),
@@ -1157,15 +1165,17 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                             Button(
                                 onClick={playSequence()},enabled=!busy&&!recording&&!resultReady,
-                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp).shadow(8.dp,RoundedCornerShape(14.dp)).border(1.dp,glow,RoundedCornerShape(14.dp)),
+                                modifier=Modifier.weight(1f).height(if(compact)44.dp else 52.dp).shadow(13.dp,RoundedCornerShape(16.dp)).border(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.9f),glow,accent)),RoundedCornerShape(16.dp)),
                                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=accent.copy(alpha=.78f))
+                                colors=ButtonDefaults.buttonColors(containerColor=accent.copy(alpha=.92f)),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=10.dp,pressedElevation=1.dp)
                             ){Text(if(busy)"ASCOLTA..." else "♫ ASCOLTA",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
                             Button(
                                 onClick={singSequence()},enabled=heard&&!recording&&!busy&&!resultReady,
-                                modifier=Modifier.weight(1f).height(if(compact)42.dp else 48.dp),
+                                modifier=Modifier.weight(1f).height(if(compact)44.dp else 52.dp).shadow(13.dp,RoundedCornerShape(16.dp)).border(2.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.95f),glow,accent)),RoundedCornerShape(16.dp)),
                                 contentPadding=PaddingValues(horizontal=4.dp,vertical=0.dp),
-                                colors=ButtonDefaults.buttonColors(containerColor=accent)
+                                colors=ButtonDefaults.buttonColors(containerColor=accent),
+                                elevation=ButtonDefaults.buttonElevation(defaultElevation=12.dp,pressedElevation=1.dp)
                             ){Text(if(recording)"CANTA..." else "🎤 RIPETI",fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Black,maxLines=1)}
                         }
                         if(resultReady) {
@@ -1181,8 +1191,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
             Card(
                 modifier=Modifier.fillMaxWidth(),
-                colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66778F))
+                colors=CardDefaults.cardColors(containerColor=Color(0xFF071321)),
+                border=androidx.compose.foundation.BorderStroke(1.5.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.75f),accent,Color.Transparent)))
             ) {
                 Column(Modifier.fillMaxWidth().padding(if(compact)6.dp else 8.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
                     Text("CLASSIFICA",color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp)
@@ -1231,26 +1241,29 @@ private fun VoxTrainWelcomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(if(compact) 7.dp else 10.dp)
         ) {
-            // Hero / identity
+            // Hero / identity: contenuto compatto e centrato per evitare il taglio del titolo sui telefoni.
             Card(
-                modifier = Modifier.fillMaxWidth().weight(if(compact) 1.0f else 1.15f),
+                modifier = Modifier.fillMaxWidth().weight(if(compact) 1.12f else 1.28f),
                 shape = RoundedCornerShape(26.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF061A31)),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, blue.copy(alpha=.9f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF061A35)),
+                border = androidx.compose.foundation.BorderStroke(2.dp, Brush.verticalGradient(listOf(Color(0xFF9DEBFF), blue, Color(0xFF064B9B)))),
+                elevation = CardDefaults.cardElevation(defaultElevation = 18.dp)
             ) {
                 Box(
                     Modifier.fillMaxSize()
-                        .background(Brush.radialGradient(listOf(Color(0xFF0756A0), Color(0xFF071A31), Color(0xFF030A16))))
-                        .padding(if(compact) 10.dp else 14.dp),
+                        .background(Brush.verticalGradient(listOf(Color(0xFF0B4E91), Color(0xFF061A35), Color(0xFF020916))))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)24.sp else 31.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
-                        Text("🎙️", fontSize=if(compact)42.sp else 56.sp)
-                        Text("INTONIA", color=Color.White, fontSize=if(compact)34.sp else 42.sp, fontWeight=FontWeight.Black, letterSpacing=3.sp)
-                        Text("ALLENATORE VOCALE · CORALE FRATRES", color=Color(0xFFDCEBFF), fontSize=if(compact)9.sp else 11.sp, fontWeight=FontWeight.SemiBold, letterSpacing=1.1.sp, textAlign=TextAlign.Center)
-                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)20.sp else 26.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
+                        Text("▂▅▇▅▂", color=Color(0xFF00D9FF), fontSize=if(compact)20.sp else 25.sp, fontWeight=FontWeight.Black, letterSpacing=5.sp, maxLines=1)
+                        Text("🎙️", fontSize=if(compact)36.sp else 44.sp, lineHeight=if(compact)38.sp else 46.sp)
+                        Text("INTONIA", color=Color.White, fontSize=if(compact)30.sp else 36.sp, lineHeight=if(compact)34.sp else 40.sp, fontWeight=FontWeight.Black, letterSpacing=2.sp, maxLines=1)
+                        Text("ALLENATORE VOCALE · CORALE FRATRES", color=Color(0xFFDCEBFF), fontSize=if(compact)8.sp else 9.sp, lineHeight=if(compact)10.sp else 11.sp, fontWeight=FontWeight.SemiBold, letterSpacing=.7.sp, textAlign=TextAlign.Center, maxLines=1)
                     }
                 }
             }
@@ -1373,16 +1386,16 @@ private fun HomeNeonTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier=modifier.fillMaxWidth().shadow(9.dp,RoundedCornerShape(20.dp)).clickable(onClick=onClick),
-        shape=RoundedCornerShape(20.dp),
-        colors=CardDefaults.cardColors(containerColor=Color(0xFF07172B)),
-        border=androidx.compose.foundation.BorderStroke(if(compact)1.5.dp else 2.dp,accent),
-        elevation=CardDefaults.cardElevation(defaultElevation=7.dp)
+        modifier=modifier.fillMaxWidth().shadow(18.dp,RoundedCornerShape(23.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(23.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF07152A)),
+        border=androidx.compose.foundation.BorderStroke(if(compact)2.dp else 2.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha=.95f),accent,accent.copy(alpha=.35f)))),
+        elevation=CardDefaults.cardElevation(defaultElevation=12.dp)
     ) {
         Row(
             Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(accent.copy(alpha=.30f),Color(0xFF08172B),accent.copy(alpha=.13f)))
-            ).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
+                Brush.verticalGradient(listOf(Color.White.copy(alpha=.10f),accent.copy(alpha=.98f),accent.copy(alpha=.76f),Color(0xFF07152A),Color(0xFF020711)))
+            ).border(1.2.dp,Brush.verticalGradient(listOf(Color.White,Color.White.copy(alpha=.58f),accent.copy(alpha=.72f),Color.Transparent)),RoundedCornerShape(22.dp)).padding(horizontal=if(compact)10.dp else 14.dp, vertical=if(compact)4.dp else 7.dp),
             verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)
         ) {
@@ -1406,13 +1419,13 @@ private fun HomeUtilityTile(
     onClick: () -> Unit
 ) {
     Card(
-        modifier=modifier.fillMaxHeight().shadow(6.dp,RoundedCornerShape(15.dp)).clickable(onClick=onClick),
-        shape=RoundedCornerShape(15.dp),
-        colors=CardDefaults.cardColors(containerColor=Color(0xFF07182C)),
-        border=androidx.compose.foundation.BorderStroke(1.5.dp,accent),
-        elevation=CardDefaults.cardElevation(defaultElevation=5.dp)
+        modifier=modifier.fillMaxHeight().shadow(10.dp,RoundedCornerShape(17.dp)).clickable(onClick=onClick),
+        shape=RoundedCornerShape(17.dp),
+        colors=CardDefaults.cardColors(containerColor=Color(0xFF06172D)),
+        border=androidx.compose.foundation.BorderStroke(1.8.dp,Brush.verticalGradient(listOf(Color.White.copy(alpha=.9f),accent,accent.copy(alpha=.25f)))),
+        elevation=CardDefaults.cardElevation(defaultElevation=9.dp)
     ) {
-        Column(Modifier.fillMaxSize().padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(accent.copy(alpha=.72f),Color(0xFF06172D),Color(0xFF020711)))).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
             Text(symbol,color=accent,fontSize=if(compact)22.sp else 27.sp,fontWeight=FontWeight.Black)
             Text(label,color=Color.White,fontSize=if(compact)8.sp else 9.sp,fontWeight=FontWeight.Black,maxLines=1,textAlign=TextAlign.Center)
         }
