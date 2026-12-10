@@ -915,7 +915,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                     if(recording) "OBIETTIVO: \${midiName(sequence.getOrElse(activeNoteIndex){sequence.first()})}" else "ACCORDATORE VOCALE",
                                     color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp
                                 )
-                                Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=45,compact=true)
+                                Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=12,compact=true)
                                 Text(
                                     if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "\$liveNote  ·  \${"%.1f".format(liveHz)} Hz  ·  \${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
                                     color=if(recording && liveHz!=null && abs(liveCents)<=45)Color(0xFF52F58A) else Color.White,
