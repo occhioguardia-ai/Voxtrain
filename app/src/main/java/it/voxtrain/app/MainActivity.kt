@@ -1014,7 +1014,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 )
                                 Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=12,compact=true)
                                 Text(
-                                    if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "$liveNote  ·  ${"%.1f".format(liveHz)} Hz  ·  ${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
+                                    if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "NON RILEVO LA NOTA · CANTA PIÙ VICINO AL MICROFONO" else "$liveNote  ·  ${"%.1f".format(liveHz)} Hz  ·  ${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
                                     color=if(recording && liveHz!=null && abs(liveCents)<=12)Color(0xFF52F58A) else Color.White,
                                     fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Bold,maxLines=1
                                 )
@@ -1235,74 +1235,76 @@ private fun frequencyToNote(hz: Double): String {
 }
 
 private fun estimatePitch(input: DoubleArray, sampleRate: Int): Double? {
-    // Rilevamento fondamentale con YIN: riduce gli errori di ottava causati
-    // dalle armoniche della voce e gestisce meglio timbri e vibrato.
-    if (input.size < 2048) return null
+    // Voice pitch detector based on normalized autocorrelation.
+    // Accepts shorter AudioRecord reads instead of silently returning no note.
+    if (input.size < 1024 || sampleRate <= 0) return null
+
     val x = input.copyOf()
     val mean = x.average()
-    for (i in x.indices) x[i] -= mean
-    val rms = sqrt(x.sumOf { it * it } / x.size)
-    if (rms < 0.008) return null
+    var energy = 0.0
+    for (i in x.indices) {
+        x[i] -= mean
+        energy += x[i] * x[i]
+    }
+    val rms = sqrt(energy / x.size)
+    if (rms < 0.0025) return null
 
+    // Search the vocal range; target notes in the game sit comfortably inside it.
     val minLag = max(2, sampleRate / 1000)
     val maxLag = min(sampleRate / 65, x.size / 2)
-    if (maxLag <= minLag + 2) return null
+    if (maxLag <= minLag + 3) return null
 
-    val difference = DoubleArray(maxLag + 1)
-    for (lag in 1..maxLag) {
-        var sum = 0.0
+    val correlations = DoubleArray(maxLag + 2)
+    for (lag in minLag..maxLag) {
+        var cross = 0.0
+        var leftEnergy = 0.0
+        var rightEnergy = 0.0
         val limit = x.size - lag
         for (i in 0 until limit) {
-            val delta = x[i] - x[i + lag]
-            sum += delta * delta
+            val a = x[i]
+            val b = x[i + lag]
+            cross += a * b
+            leftEnergy += a * a
+            rightEnergy += b * b
         }
-        difference[lag] = sum
+        val denominator = sqrt(leftEnergy * rightEnergy)
+        correlations[lag] = if (denominator > 1e-12) cross / denominator else 0.0
     }
 
-    // Cumulative Mean Normalized Difference Function (CMNDF).
-    val cmndf = DoubleArray(maxLag + 1)
-    cmndf[0] = 1.0
-    var runningSum = 0.0
-    for (lag in 1..maxLag) {
-        runningSum += difference[lag]
-        cmndf[lag] = if (runningSum > 1e-12) difference[lag] * lag / runningSum else 1.0
+    var globalPeak = 0.0
+    for (lag in minLag..maxLag) {
+        if (correlations[lag] > globalPeak) globalPeak = correlations[lag]
     }
+    if (globalPeak < 0.35) return null
 
-    // Prefer the first convincing valley, rather than a later harmonic valley:
-    // this helps preserve the sung octave (e.g. DO4, not DO3 or DO5).
-    val threshold = 0.16
+    // Pick the first strong local peak to reduce octave errors from harmonics.
+    val threshold = max(0.48, globalPeak * 0.88)
     var chosenLag = -1
-    var lag = minLag
-    while (lag < maxLag) {
-        if (cmndf[lag] < threshold) {
-            while (lag + 1 <= maxLag && cmndf[lag + 1] < cmndf[lag]) lag++
+    for (lag in (minLag + 1) until maxLag) {
+        val value = correlations[lag]
+        if (value >= threshold &&
+            value >= correlations[lag - 1] &&
+            value >= correlations[lag + 1]) {
             chosenLag = lag
             break
         }
-        lag++
     }
     if (chosenLag < 0) {
-        var best = Double.POSITIVE_INFINITY
-        for (candidate in minLag..maxLag) {
-            if (cmndf[candidate] < best) {
-                best = cmndf[candidate]
-                chosenLag = candidate
-            }
+        for (lag in minLag..maxLag) {
+            if (chosenLag < 0 || correlations[lag] > correlations[chosenLag]) chosenLag = lag
         }
-        if (chosenLag < 0 || best > 0.30) return null
     }
+    if (chosenLag < 0 || correlations[chosenLag] < 0.35) return null
 
-    // Sub-sample parabolic interpolation improves pitch precision.
-    val refinedLag = if (chosenLag > minLag && chosenLag < maxLag) {
-        val left = cmndf[chosenLag - 1]
-        val center = cmndf[chosenLag]
-        val right = cmndf[chosenLag + 1]
-        val denominator = left - 2.0 * center + right
-        if (kotlin.math.abs(denominator) > 1e-12) {
-            chosenLag + 0.5 * (left - right) / denominator
-        } else chosenLag.toDouble()
-    } else chosenLag.toDouble()
-
+    // Parabolic interpolation between neighboring correlation peaks.
+    val left = correlations[chosenLag - 1]
+    val center = correlations[chosenLag]
+    val right = correlations[chosenLag + 1]
+    val denominator = left - 2.0 * center + right
+    val correction = if (abs(denominator) > 1e-12) {
+        (0.5 * (left - right) / denominator).coerceIn(-0.5, 0.5)
+    } else 0.0
+    val refinedLag = chosenLag + correction
     if (refinedLag <= 0.0) return null
     val frequency = sampleRate.toDouble() / refinedLag
     return frequency.takeIf { it in 65.0..1000.0 }
