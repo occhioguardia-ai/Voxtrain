@@ -754,7 +754,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                 val rate=44100
                 val bufferSize=AudioRecord.getMinBufferSize(rate,AudioFormat.CHANNEL_IN_MONO,AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(8192)
                 var recorder: AudioRecord?=null
-                val pitches=MutableList(sequenceCopy.size) { mutableListOf<Double>() }
+                val pitches=MutableList(sequenceCopy.size) { mutableListOf<Pair<Long,Double>>() }
                 var lastTunerUpdate = 0L
                 var audioError: String? = null
                 try {
@@ -775,7 +775,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 if(hz!=null && hz in 65.0..1000.0) {
                                     val index=(elapsed/GAME_NOTE_WINDOW_MS).toInt().coerceIn(0,sequenceCopy.lastIndex)
                                     val midi=69.0+12.0*ln(hz/440.0)/ln(2.0)
-                                    pitches[index].add(midi)
+                                    pitches[index].add((elapsed % GAME_NOTE_WINDOW_MS) to midi)
                                     if (elapsed-lastTunerUpdate >= 80L) {
                                         lastTunerUpdate = elapsed
                                         val centsNow = ((midi-sequenceCopy[index])*100.0).roundToInt().coerceIn(-50,50)
@@ -806,8 +806,12 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                     return@launch
                 }
                 val results=sequenceCopy.mapIndexed { i,target ->
+                    // I primi 4 secondi servono a trovare la nota; il punteggio
+                    // valuta gli ultimi 3 secondi, quando il giocatore può stabilizzarla.
                     val values=pitches[i]
-                    if(values.isEmpty()) false else {
+                        .filter { it.first >= GAME_NOTE_WINDOW_MS - 3000L }
+                        .map { it.second }
+                    if(values.size < 5) false else {
                         val sorted=values.sorted()
                         val median=sorted[sorted.size/2]
                         abs((median-target)*100.0)<=if(level<=3) 65.0 else 45.0
