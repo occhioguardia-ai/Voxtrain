@@ -334,7 +334,7 @@ private fun IntoniaScreen() {
                             }
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1422)),
                                 shape = RoundedCornerShape(24.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF7B85)),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -387,7 +387,7 @@ private fun IntoniaScreen() {
                                     } else playTargetNote()
                                 },
                                 enabled = !listening,
-                                modifier = Modifier.fillMaxWidth().height(58.dp).shadow(12.dp, RoundedCornerShape(16.dp)),
+                                modifier = Modifier.fillMaxWidth().height(58.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE71932)),
                                 shape = RoundedCornerShape(16.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFB8BE))
@@ -396,7 +396,7 @@ private fun IntoniaScreen() {
                             }
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1422)),
                                 shape = RoundedCornerShape(18.dp),
                                 border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
                             ) {
@@ -481,11 +481,11 @@ private fun IntoniaScreen() {
                     
                     Button(onClick = { if (!listening && !playingNote) showChallenge = true },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(if (compact) 34.dp else 40.dp)
-                            .shadow(10.dp, RoundedCornerShape(15.dp)),
+                            ,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF102A4C)),
                         shape = RoundedCornerShape(15.dp),
                         border = androidx.compose.foundation.BorderStroke(1.8.dp, Color(0xFF6FB7FF)),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 9.dp, pressedElevation = 2.dp)) {
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp)) {
                         Text("🏆  GIOCA LA SFIDA  ·  1–4 GIOCATORI", fontSize = if (compact) 10.sp else 13.sp,
                             fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
                     }
@@ -497,10 +497,10 @@ private fun IntoniaScreen() {
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xE6091421)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1422)),
                         shape = RoundedCornerShape(20.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, modeAccent),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (compact) 4.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("ESERCIZIO DI INTONAZIONE", color = modeAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -537,7 +537,7 @@ private fun IntoniaScreen() {
                         colors = ButtonDefaults.buttonColors(containerColor = modeAccent),
                         shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, modeAccent.copy(alpha = .65f)),
-                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 13.dp, pressedElevation = 2.dp, disabledElevation = 1.dp)
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
                     ) {
                         Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
                     }
@@ -566,7 +566,7 @@ private fun IntoniaScreen() {
                                 disabledContainerColor = Color.Transparent,
                                 disabledContentColor = muted
                             ),
-                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 7.dp, pressedElevation = 1.dp, disabledElevation = 0.dp)
+                            elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
@@ -602,7 +602,7 @@ private fun IntoniaScreen() {
 
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xD9091421)),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0A1422)),
                         shape = RoundedCornerShape(18.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
                     ) {
@@ -612,7 +612,7 @@ private fun IntoniaScreen() {
                             Button(
                                 onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
                                 enabled = success || listening || targetHeard,
-                                modifier = Modifier.fillMaxWidth().height(if (compact) 30.dp else 38.dp).shadow(13.dp, RoundedCornerShape(13.dp)),
+                                modifier = Modifier.fillMaxWidth().height(if (compact) 30.dp else 38.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else modeAccent,
                                     disabledContainerColor = Color(0xFF414957)
