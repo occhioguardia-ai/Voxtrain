@@ -1066,7 +1066,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                     contentPadding=PaddingValues(0.dp),
                                     colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449)),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp, pressedElevation=2.dp)
-                                ) { Text(n.toString(),fontWeight=FontWeight.Black) }
+                                ) { Text(n.toString(),color=Color.White,fontWeight=FontWeight.Black) }
                             }
                         }
                         repeat(playerCount){i->
