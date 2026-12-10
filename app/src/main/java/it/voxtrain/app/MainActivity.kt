@@ -66,10 +66,10 @@ private val muted = Color(0xFF9BA7BA)
 
 @Composable
 private fun IntoniaScreen() {
-    var showWelcome by remember { mutableStateOf(true) }
-    var simpleMode by remember { mutableStateOf(progressPrefs.getBoolean("simple_mode", true)) }
     val context = LocalContext.current
     val progressPrefs = remember { context.getSharedPreferences("intonia_progress", Context.MODE_PRIVATE) }
+    var showWelcome by remember { mutableStateOf(true) }
+    var simpleMode by remember { mutableStateOf(progressPrefs.getBoolean("simple_mode", true)) }
     var targetMidi by remember { mutableIntStateOf(progressPrefs.getInt("target_midi", 60).coerceIn(36, 83)) }
     var simpleCompleted by remember { mutableIntStateOf(progressPrefs.getInt("simple_completed", 0)) }
     var professionalCompleted by remember { mutableIntStateOf(progressPrefs.getInt("professional_completed", 0)) }
@@ -479,7 +479,7 @@ private fun IntoniaScreen() {
                         Text("MODALITÀ", color = Color.White.copy(alpha = .78f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(10.dp))
                         OutlinedButton(
-                            onClick = { if (!listening && !playingNote) { simpleMode = !simpleMode; progressPrefs.edit().putBoolean("simple_mode", simpleMode).apply() } },
+                            onClick = { simpleMode = !simpleMode; progressPrefs.edit().putBoolean("simple_mode", simpleMode).apply() },
                             enabled = !listening && !playingNote,
                             modifier = Modifier.heightIn(min = 44.dp),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
