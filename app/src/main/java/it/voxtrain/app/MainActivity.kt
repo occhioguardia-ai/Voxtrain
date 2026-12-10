@@ -876,7 +876,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                             onClick={
                                 scores=listOf(0,0,0,0);levels=listOf(1,1,1,1);round=1;player=0;level=1;sequence=makeSequence(1)
                                 started=true;resultReady=false;heard=false;noteResults=listOf();liveHz=null;liveCents=0;activeNoteIndex=0
-                                message="Inizia \${names[0]}: ascolta la prima nota."
+                                message="Inizia ${names[0]}: ascolta la prima nota."
                             },
                             modifier=Modifier.fillMaxWidth().height(if(compact)44.dp else 50.dp),
                             colors=ButtonDefaults.buttonColors(containerColor=accent)
@@ -912,12 +912,12 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 verticalArrangement=Arrangement.spacedBy(1.dp)
                             ) {
                                 Text(
-                                    if(recording) "OBIETTIVO: \${midiName(sequence.getOrElse(activeNoteIndex){sequence.first()})}" else "ACCORDATORE VOCALE",
+                                    if(recording) "OBIETTIVO: ${midiName(sequence.getOrElse(activeNoteIndex){sequence.first()})}" else "ACCORDATORE VOCALE",
                                     color=accent,fontWeight=FontWeight.Black,fontSize=if(compact)10.sp else 12.sp
                                 )
                                 Wometer(cents=if(recording)liveCents else 0,inTune=recording && liveHz!=null && abs(liveCents)<=12,compact=true)
                                 Text(
-                                    if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "\$liveNote  ·  \${"%.1f".format(liveHz)} Hz  ·  \${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
+                                    if(!recording) "Il tuner si attiva mentre canti" else if(liveHz==null) "IN ASCOLTO DELLA VOCE..." else "$liveNote  ·  ${"%.1f".format(liveHz)} Hz  ·  ${if(liveCents < -5) "BASSO" else if(liveCents > 5) "ALTO" else "CENTRATO"}",
                                     color=if(recording && liveHz!=null && abs(liveCents)<=45)Color(0xFF52F58A) else Color.White,
                                     fontSize=if(compact)10.sp else 12.sp,fontWeight=FontWeight.Bold,maxLines=1
                                 )
@@ -931,7 +931,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         )
                         if(noteResults.isNotEmpty()) {
                             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                                noteResults.forEachIndexed{i,ok->Text("\${i+1}: \${if(ok)"✓" else "✕"}",color=if(ok)Color(0xFF70F0A0)else Color(0xFFFF6577),fontWeight=FontWeight.Black,fontSize=11.sp)}
+                                noteResults.forEachIndexed{i,ok->Text("${i+1}: ${if(ok)"✓" else "✕"}",color=if(ok)Color(0xFF70F0A0)else Color(0xFFFF6577),fontWeight=FontWeight.Black,fontSize=11.sp)}
                             }
                         }
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp)) {
@@ -970,8 +970,8 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                             (0 until playerCount).sortedByDescending{scores[it]}.forEachIndexed{rank,i->
                                 Column(Modifier.weight(1f),horizontalAlignment=Alignment.CenterHorizontally) {
-                                    Text("\${rank+1}° \${names[i]}",color=Color.White,fontSize=if(compact)9.sp else 10.sp,maxLines=1)
-                                    Text("\${scores[i]} pt",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 10.sp)
+                                    Text("${rank+1}° ${names[i]}",color=Color.White,fontSize=if(compact)9.sp else 10.sp,maxLines=1)
+                                    Text("${scores[i]} pt",color=accent,fontWeight=FontWeight.Bold,fontSize=if(compact)9.sp else 10.sp)
                                 }
                             }
                         }
