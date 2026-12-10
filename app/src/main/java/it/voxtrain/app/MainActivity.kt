@@ -785,7 +785,11 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                         audioError="Microfono non inizializzato. Controlla il permesso e riprova."
                     } else {
                         recorder.startRecording()
-                        val buffer=ShortArray(4096)
+                        // Accumula letture parziali in un frame completo: evita cicli a vuoto
+                        // e rende il rilevamento della nota più leggero sui telefoni meno potenti.
+                        val readBuffer=ShortArray(2048)
+                        val frame=ShortArray(4096)
+                        var collected=0
                         var noteIndex=0
                         var noteStartedAt=SystemClock.elapsedRealtime()
                         var inTuneSince: Long?=null
@@ -818,7 +822,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 continue
                             }
 
-                            val n=recorder.read(buffer,0,buffer.size)
+                            val n=recorder.read(readBuffer,0,readBuffer.size)
                             if(n<0) {
                                 audioError="Il microfono ha interrotto la registrazione. Riprova."
                                 break
@@ -828,12 +832,18 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
                                 continue
                             }
 
-                            val usable=n/2
-                            if(usable<1024) continue
-                            val hz=estimatePitch(
-                                DoubleArray(usable){buffer[it*2].toDouble()/32768.0},
-                                rate/2
-                            )
+                            val copied=min(n,frame.size-collected)
+                            readBuffer.copyInto(frame,destinationOffset=collected,startIndex=0,endIndex=copied)
+                            collected+=copied
+                            if(collected<frame.size) continue
+
+                            // Media di quattro campioni: 1024 campioni a 11.025 Hz.
+                            val pitchSamples=DoubleArray(1024) { i ->
+                                (frame[i*4].toInt()+frame[i*4+1].toInt()+
+                                 frame[i*4+2].toInt()+frame[i*4+3].toInt()) / 4.0 / 32768.0
+                            }
+                            collected=0
+                            val hz=estimatePitch(pitchSamples,rate/4)
                             val sampleTime=SystemClock.elapsedRealtime()
 
                             if(hz!=null && hz in 65.0..1000.0) {
@@ -1208,16 +1218,16 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
             contentScale = ContentScale.Fit
         )
         Row(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp, vertical = 76.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 20.dp, vertical = 76.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             OutlinedButton(
                 onClick = { showInfo = true },
-                modifier = Modifier.weight(0.8f).height(54.dp),
+                modifier = Modifier.weight(1f).height(58.dp).shadow(5.dp,RoundedCornerShape(15.dp)),
                 shape = RoundedCornerShape(15.dp),
                 border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFFD27A)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
-            ) { Text("ⓘ  INFO", fontWeight = FontWeight.Black, fontSize = 15.sp) }
+             ) { Text("ⓘ  INFO", fontWeight = FontWeight.Black, fontSize = 18.sp, maxLines = 1) }
             Button(
                 onClick = onStart,
                 modifier = Modifier.weight(1.5f).height(54.dp),
@@ -1234,7 +1244,10 @@ private fun VoxTrainWelcomeScreen(onStart: () -> Unit) {
                 containerColor = Color(0xFF101A2B),
                 title = { Text("COME SI GIOCA", color = Color.White, fontWeight = FontWeight.Black) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Text("INTONIA è un allenatore vocale: ascolta una nota o una breve sequenza e prova a ripeterla con la tua voce.", color = Color.White)
                         Text("1. Scegli la modalità semplice o professionale.", color = Color.White)
                         Text("2. Ascolta attentamente la nota di riferimento.", color = Color.White)
@@ -1342,7 +1355,7 @@ private fun estimatePitch(input: DoubleArray, sampleRate: Int): Double? {
 
     // Search the vocal range; target notes in the game sit comfortably inside it.
     val minLag = max(2, sampleRate / 1000)
-    val maxLag = min(sampleRate / 65, x.size / 2)
+    val maxLag = min(sampleRate / 55, x.size / 2)
     if (maxLag <= minLag + 3) return null
 
     val correlations = DoubleArray(maxLag + 2)
