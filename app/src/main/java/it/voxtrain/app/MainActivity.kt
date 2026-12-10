@@ -549,7 +549,7 @@ private fun IntoniaScreen() {
                         val keyShape = RoundedCornerShape(12.dp)
                         Button(
                             onClick = action, enabled = enabled,
-                            modifier = keyModifier.height(if (compact) 48.dp else 54.dp)
+                            modifier = keyModifier.height(if (compact) 52.dp else 58.dp)
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
@@ -571,17 +571,17 @@ private fun IntoniaScreen() {
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(label, fontSize = if (compact) 11.sp else 13.sp, fontWeight = FontWeight.Black, maxLines = 1, textAlign = TextAlign.Center)
+                                Text(label, fontSize = if (compact) 9.sp else 11.sp, lineHeight = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.Black, maxLines = 2, textAlign = TextAlign.Center)
                             }
                         }
                     }
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val canChange = !listening && !playingNote
-                        TuneKey("− OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
-                        TuneKey("+ OTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
-                        TuneKey("− SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
-                        TuneKey("+ SEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
+                        TuneKey("−\\nOTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più bassa: ascolta la nota." }
+                        TuneKey("+\\nOTTAVA", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 12).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Ottava più alta: ascolta la nota." }
+                        TuneKey("−\\nSEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi - 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sotto: ascolta la nota." }
+                        TuneKey("+\\nSEMITONO", canChange, Modifier.weight(1f)) { targetMidi = (targetMidi + 1).coerceIn(36, 83); detectedHz = null; targetHeard = false; success = false; message = "Un semitono sopra: ascolta la nota." }
                     }
 
                     // Selezione diretta delle sette note naturali, nella stessa ottava.
