@@ -967,6 +967,15 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
             .statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
+        // Skin grafica originale della modalità: l'immagine è un livello decorativo,
+        // mentre tutti i controlli e i dati restano componenti Compose interattivi.
+        Image(
+            painter = painterResource(if (simpleMode) R.drawable.base else R.drawable.professionale),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.13f
+        )
         val compact = maxHeight < 720.dp
         Column(
             Modifier.fillMaxSize(),
@@ -1225,6 +1234,15 @@ private fun VoxTrainWelcomeScreen(
             .background(Brush.verticalGradient(listOf(Color(0xFF020916), Color(0xFF06162B), Color(0xFF020711))))
             .statusBarsPadding().navigationBarsPadding()
     ) {
+        // Skin principale: usa la grafica del progetto come texture di fondo.
+        // Le aree cliccabili vengono disegnate sopra come controlli nativi.
+        Image(
+            painter = painterResource(R.drawable.principale),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+            alpha = 0.28f
+        )
         val compact = maxHeight < 760.dp
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = if(compact) 5.dp else 10.dp),
