@@ -311,17 +311,16 @@ private fun IntoniaScreen() {
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize()
-                    .paint(painterResource(id = if (simpleMode) R.drawable.base else R.drawable.professionale), contentScale = ContentScale.Fit)
-                    .background(Color(0xB800030A))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF071321), Color(0xFF030812), Color(0xFF101A2B))))
                     .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 5.dp)
             ) {
-                val compact = maxHeight < 850.dp
+                val compact = maxHeight < 900.dp
                 val modeAccent = if (simpleMode) Color(0xFF238BFF) else Color(0xFFFF3545)
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 5.dp)
                 ) {
                     if (false) {
                         Column(
@@ -431,7 +430,7 @@ private fun IntoniaScreen() {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)
+                        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 5.dp)
                     ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
@@ -442,7 +441,7 @@ private fun IntoniaScreen() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .padding(horizontal = 4.dp)
-                                    .height(if (compact) 38.dp else 46.dp)
+                                    .height(if (compact) 34.dp else 42.dp)
                                     .shadow(10.dp, buttonShape)
                                     .background(
                                         Brush.verticalGradient(
@@ -490,7 +489,7 @@ private fun IntoniaScreen() {
                     }
                     
                     Button(onClick = { if (!listening && !playingNote) showChallenge = true },
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(if (compact) 38.dp else 44.dp)
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(if (compact) 34.dp else 40.dp)
                             .shadow(10.dp, RoundedCornerShape(15.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF102A4C)),
                         shape = RoundedCornerShape(15.dp),
@@ -501,7 +500,7 @@ private fun IntoniaScreen() {
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("INTONIA", fontSize = if (compact) 19.sp else 24.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
+                        Text("INTONIA", fontSize = if (compact) 17.sp else 22.sp, fontWeight = FontWeight.Black, color = Color.White, letterSpacing = 3.sp)
                         Text("ALLENATORE VOCALE · CORALE FRATRES", fontSize = 9.sp, color = Color.White.copy(alpha = .85f), letterSpacing = 1.4.sp)
                     }
 
@@ -512,10 +511,10 @@ private fun IntoniaScreen() {
                         border = androidx.compose.foundation.BorderStroke(1.dp, modeAccent),
                         elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(if (compact) 5.dp else 9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(if (compact) 4.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
                             Text("ESERCIZIO DI INTONAZIONE", color = modeAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                             Wometer(cents = if (detectedHz == null) 0 else cents, inTune = inTune, compact = compact)
-                            Text(if (simpleMode) targetName.replace(Regex("\\d+$"), "") else targetName, color = Color.White, fontSize = if (compact) 28.sp else 38.sp, fontWeight = FontWeight.Black)
+                            Text(if (simpleMode) targetName.replace(Regex("\\d+$"), "") else targetName, color = Color.White, fontSize = if (compact) 25.sp else 34.sp, fontWeight = FontWeight.Black)
                             if (!simpleMode) Text("${"%.1f".format(targetHz)} Hz", color = Color.White.copy(alpha = .88f), fontSize = 11.sp)
                             Text(
                                 when {
@@ -543,7 +542,7 @@ private fun IntoniaScreen() {
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(if (compact) 34.dp else 42.dp).shadow(14.dp, RoundedCornerShape(14.dp)),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 32.dp else 40.dp).shadow(14.dp, RoundedCornerShape(14.dp)),
                         colors = ButtonDefaults.buttonColors(containerColor = modeAccent),
                         shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, modeAccent.copy(alpha = .65f)),
@@ -557,7 +556,7 @@ private fun IntoniaScreen() {
                         val keyShape = RoundedCornerShape(12.dp)
                         Button(
                             onClick = action, enabled = enabled,
-                            modifier = keyModifier.height(if (compact) 36.dp else 44.dp)
+                            modifier = keyModifier.height(if (compact) 30.dp else 38.dp)
                                 .shadow(if (enabled) 13.dp else 3.dp, keyShape)
                                 .background(
                                     Brush.verticalGradient(
@@ -617,13 +616,13 @@ private fun IntoniaScreen() {
                         shape = RoundedCornerShape(18.dp),
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(if (compact) 5.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Column(Modifier.fillMaxWidth().padding(if (compact) 4.dp else 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(message, color = Color.White, fontSize = 11.sp, maxLines = 2)
                             Spacer(Modifier.height(5.dp))
                             Button(
                                 onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
                                 enabled = success || listening || targetHeard,
-                                modifier = Modifier.fillMaxWidth().height(if (compact) 34.dp else 42.dp).shadow(13.dp, RoundedCornerShape(13.dp)),
+                                modifier = Modifier.fillMaxWidth().height(if (compact) 30.dp else 38.dp).shadow(13.dp, RoundedCornerShape(13.dp)),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else modeAccent,
                                     disabledContainerColor = Color(0xFF414957)
@@ -646,7 +645,7 @@ private fun IntoniaScreen() {
                     }
                     }
                     }
-                    Text("by M. de Riggi", color = Color.White.copy(alpha = .8f), fontSize = 10.sp, fontWeight = FontWeight.Light)
+                    Text("by M. de Riggi", color = Color.White.copy(alpha = .8f), fontSize = 8.sp, fontWeight = FontWeight.Light)
                 }
             }
         }
@@ -674,7 +673,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
     var scores by remember { mutableStateOf(listOf(0,0,0,0)) }
     var levels by remember { mutableStateOf(listOf(1,1,1,1)) }
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
-    val accent = Color(0xFFB65CFF)
+    val accent = Color(0xFF2D79C7)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
     val levelNames = listOf("Nota singola", "Due note consecutive", "Tre note consecutive", "Piccola melodia", "Melodia con salti", "Melodia avanzata")
     val count = when(level) { 1 -> 1; 2 -> 2; 3 -> 3; 4 -> 4; 5 -> 5; else -> 6 }
@@ -808,7 +807,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean) {
         }
     }
 
-    Column(Modifier.fillMaxSize().paint(painterResource(id = if (simpleMode) R.drawable.base else R.drawable.professionale), contentScale = ContentScale.Fit)
+    Column(Modifier.fillMaxSize()
         .background(Color(0xD900030A)).statusBarsPadding().navigationBarsPadding()
         .verticalScroll(rememberScrollState()).padding(14.dp),
         horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(10.dp)) {
