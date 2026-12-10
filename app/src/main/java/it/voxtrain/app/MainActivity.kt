@@ -354,8 +354,8 @@ private fun IntoniaScreen() {
     )) {
         if (showWelcome) {
             VoxTrainWelcomeScreen(
-                onSimple = { simpleMode = true; showWelcome = false },
-                onProfessional = { simpleMode = false; showWelcome = false },
+                onSimple = { simpleMode = true; progressPrefs.edit().putBoolean("simple_mode", true).apply(); showWelcome = false },
+                onProfessional = { simpleMode = false; progressPrefs.edit().putBoolean("simple_mode", false).apply(); showWelcome = false },
                 onChallenge = { challengeWifi = false; showWelcome = false; showChallenge = true },
                 onWifi = { challengeWifi = true; showWelcome = false; showChallenge = true }
             )
