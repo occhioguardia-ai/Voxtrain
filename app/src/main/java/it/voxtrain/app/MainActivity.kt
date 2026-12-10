@@ -320,7 +320,7 @@ private fun IntoniaScreen() {
                 Column(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     if (false) {
                         Column(
@@ -428,9 +428,9 @@ private fun IntoniaScreen() {
                         }
                     } else {
                     Column(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth().weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.SpaceBetween
+                        verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp)
                     ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         listOf("SEMPLICE" to true, "PROFESSIONALE" to false).forEach { (label, isSimple) ->
@@ -533,13 +533,14 @@ private fun IntoniaScreen() {
                             } else playTargetNote()
                         },
                         enabled = !listening,
-                        modifier = Modifier.fillMaxWidth().height(if (compact) 32.dp else 40.dp),
+                        modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 46.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = modeAccent),
                         shape = RoundedCornerShape(14.dp),
                         border = androidx.compose.foundation.BorderStroke(1.5.dp, modeAccent.copy(alpha = .65f)),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
                     ) {
-                        Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(if (playingNote) "■  BLOCCA LA NOTA" else "▶  ASCOLTA LA NOTA · 5 SECONDI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (compact) 13.sp else 15.sp, maxLines = 1)
                     }
 
                     @Composable
@@ -547,7 +548,7 @@ private fun IntoniaScreen() {
                         val keyShape = RoundedCornerShape(12.dp)
                         Button(
                             onClick = action, enabled = enabled,
-                            modifier = keyModifier.height(if (compact) 30.dp else 38.dp)
+                            modifier = keyModifier.height(if (compact) 42.dp else 46.dp)
                                 .background(
                                     Brush.verticalGradient(
                                         listOf(Color(0xFF71829B), Color(0xFF39475C), Color(0xFF172131), Color(0xFF0B111B))
@@ -569,7 +570,7 @@ private fun IntoniaScreen() {
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp, disabledElevation = 0.dp)
                         ) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(label, fontSize = if (compact) 9.sp else 10.sp, fontWeight = FontWeight.Black, maxLines = 1)
+                                Text(label, fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.Black, maxLines = 1, textAlign = TextAlign.Center)
                             }
                         }
                     }
@@ -607,12 +608,13 @@ private fun IntoniaScreen() {
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = .25f))
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (compact) 4.dp else 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(message, color = Color.White, fontSize = 11.sp, maxLines = 2)
+                            Text(message, color = Color.White, fontSize = if (compact) 10.sp else 11.sp, maxLines = 1, textAlign = TextAlign.Center)
                             Spacer(Modifier.height(5.dp))
                             Button(
                                 onClick = { if (success) nextNote() else if (listening) stopListening() else startListening() },
                                 enabled = success || listening || targetHeard,
-                                modifier = Modifier.fillMaxWidth().height(if (compact) 30.dp else 38.dp),
+                                modifier = Modifier.fillMaxWidth().height(if (compact) 42.dp else 46.dp),
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (success) Color(0xFF159B55) else if (listening) Color(0xFFB94B59) else modeAccent,
                                     disabledContainerColor = Color(0xFF414957)
@@ -628,14 +630,14 @@ private fun IntoniaScreen() {
                                         targetHeard -> "🎤  CANTA E VERIFICA"
                                         else -> "PRIMA ASCOLTA LA NOTA"
                                     },
-                                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (compact) 10.sp else 12.sp
+                                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = if (compact) 12.sp else 14.sp, textAlign = TextAlign.Center, maxLines = 1
                                 )
                             }
                         }
                     }
                     }
                     }
-                    Text("by M. de Riggi", color = Color.White.copy(alpha = .8f), fontSize = 9.sp, fontWeight = FontWeight.Light)
+                    Text("by M. de Riggi", color = Color.White.copy(alpha = .82f), fontSize = 10.sp, fontWeight = FontWeight.Light, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 2.dp))
                 }
             }
         }
