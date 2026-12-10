@@ -963,7 +963,12 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(if (simpleMode) listOf(Color(0xFF071C38), Color(0xFF020711), Color(0xFF071A32)) else listOf(Color(0xFF350713), Color(0xFF09030A), Color(0xFF26050D))))
+            .background(Color(0xFF020711))
+            .paint(
+                painter = painterResource(id = R.drawable.file_00000000321081f4915c32e8edeef53b),
+                contentScale = ContentScale.Crop,
+                alpha = 0.72f
+            )
             .statusBarsPadding().navigationBarsPadding()
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
@@ -988,10 +993,11 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                 Card(
                     modifier=Modifier.fillMaxWidth().weight(1f),
                     colors=CardDefaults.cardColors(containerColor=Color(0xE6091421)),
-                    border=androidx.compose.foundation.BorderStroke(1.5.dp,glow)
+                    border=androidx.compose.foundation.BorderStroke(2.dp,glow),
+                    elevation=CardDefaults.cardElevation(defaultElevation=12.dp)
                 ) {
                     Column(
-                        Modifier.fillMaxSize().padding(if(compact)8.dp else 12.dp),
+                        Modifier.fillMaxSize().padding(if(compact)10.dp else 14.dp),
                         verticalArrangement=Arrangement.spacedBy(if(compact)5.dp else 7.dp)
                     ) {
                         Text("Da una nota a melodie sempre più difficili",color=Color.White,fontWeight=FontWeight.Bold,fontSize=if(compact)13.sp else 15.sp)
@@ -1003,14 +1009,14 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                 colors=ButtonDefaults.buttonColors(containerColor=if(!wifiMode)accent else Color(0xFF263449)),
                                 elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
                                 shape=RoundedCornerShape(12.dp)
-                            ){Text("📱 SUL TELEFONO",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                            ){Text("📱 SUL TELEFONO",color=Color.White,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                             Button(
                                 onClick={wifiMode=true},
                                 modifier=Modifier.weight(1f).height(if(compact)34.dp else 38.dp).shadow(6.dp,RoundedCornerShape(12.dp)),
                                 colors=ButtonDefaults.buttonColors(containerColor=if(wifiMode)accent else Color(0xFF263449)),
                                 elevation=ButtonDefaults.buttonElevation(defaultElevation=7.dp,pressedElevation=1.dp),
                                 shape=RoundedCornerShape(12.dp)
-                            ){Text("📶 WI-FI · 4 DISPOSITIVI",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                            ){Text("📶 WI-FI · 4 DISPOSITIVI",color=Color.White,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                         }
                         if(wifiMode) {
                             Text("UNA PERSONA OSPITA LA PARTITA · FINO A 3 OSPITI",color=glow,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)
@@ -1026,12 +1032,12 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                     colors=ButtonDefaults.buttonColors(containerColor=accent),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
                                     shape=RoundedCornerShape(12.dp)
-                                ){Text("CREA STANZA",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                                ){Text("CREA STANZA",color=Color.White,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                                 OutlinedTextField(
                                     value=wifiIp,onValueChange={wifiIp=it},
-                                    modifier=Modifier.weight(1.2f).height(if(compact)52.dp else 58.dp),
+                                    modifier=Modifier.weight(1.2f).height(if(compact)60.dp else 64.dp),
                                     singleLine=true,label={Text("IP host",fontSize=9.sp)},
-                                    textStyle=androidx.compose.ui.text.TextStyle(fontSize=12.sp)
+                                    textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=13.sp)
                                 )
                                 Button(
                                     onClick={
@@ -1045,7 +1051,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp,pressedElevation=1.dp),
                                     shape=RoundedCornerShape(12.dp),
                                     contentPadding=PaddingValues(horizontal=8.dp)
-                                ){Text("ENTRA",fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
+                                ){Text("ENTRA",color=Color.White,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Black)}
                             }
                             Text(wifiStatus,color=Color.White,fontSize=if(compact)9.sp else 10.sp,maxLines=2)
                             if(wifiPlayers.isNotEmpty()) Text("CONNESSI: "+wifiPlayers.joinToString("  ·  "),color=glow,fontSize=if(compact)9.sp else 10.sp,fontWeight=FontWeight.Bold,maxLines=2)
@@ -1060,17 +1066,17 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                                     contentPadding=PaddingValues(0.dp),
                                     colors=ButtonDefaults.buttonColors(containerColor=if(playerCount==n)accent else Color(0xFF263449)),
                                     elevation=ButtonDefaults.buttonElevation(defaultElevation=8.dp, pressedElevation=2.dp)
-                                ) { Text(n.toString(),fontWeight=FontWeight.Black) }
+                                ) { Text(n.toString(),color=Color.White,fontWeight=FontWeight.Black) }
                             }
                         }
                         repeat(playerCount){i->
                             OutlinedTextField(
                                 value=names[i],
                                 onValueChange={v->names=names.toMutableList().also{it[i]=v}},
-                                label={Text("Giocatore "+(i+1),fontSize=10.sp)},
+                                label={Text("Giocatore "+(i+1),fontSize=11.sp,color=glow)},
                                 singleLine=true,
-                                modifier=Modifier.fillMaxWidth().height(if(compact)50.dp else 56.dp),
-                                textStyle=androidx.compose.ui.text.TextStyle(fontSize=if(compact)12.sp else 14.sp)
+                                modifier=Modifier.fillMaxWidth().height(if(compact)62.dp else 68.dp),
+                                textStyle=androidx.compose.ui.text.TextStyle(color=Color.White,fontSize=if(compact)14.sp else 16.sp)
                             )
                         }
                         Spacer(Modifier.weight(1f))
@@ -1084,7 +1090,7 @@ private fun IntoniaChallengeScreen(onBack: () -> Unit, simpleMode: Boolean, star
                             colors=ButtonDefaults.buttonColors(containerColor=accent),
                             elevation=ButtonDefaults.buttonElevation(defaultElevation=10.dp,pressedElevation=2.dp),
                             shape=RoundedCornerShape(16.dp)
-                        ){Text("▶ INIZIA · LIVELLO 1",fontWeight=FontWeight.Black)}
+                        ){Text("▶ INIZIA · LIVELLO 1",color=Color.White,fontWeight=FontWeight.Black)}
                     }
                 }
             } else {
